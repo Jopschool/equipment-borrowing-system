@@ -4,14 +4,14 @@
     <h1 class="page-title mb-2">Borrowing requests</h1>
     <p class="page-description mb-0">Review requests and manage equipment currently on loan.</p>
   </div>
-  <a class="btn btn-outline-secondary" href="/dashboard"><i class="fa-solid fa-arrow-left me-2"></i>Dashboard</a>
+  <a class="btn btn-outline-secondary" href="/dashboard"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Dashboard</a>
 </div>
 
 <section class="card equipment-card mb-4" aria-labelledby="pending-requests-title">
   <div class="card-header equipment-card-header">
     <div>
       <h2 class="section-title mb-1" id="pending-requests-title">Pending requests</h2>
-      <p class="section-description mb-0">Approve a request to check out the equipment, or reject it.</p>
+      <p class="section-description mb-0">Approve a request to check out the requested quantity, or reject it.</p>
     </div>
     <span class="item-count"><%= pendingRequests.length %> pending</span>
   </div>
@@ -20,23 +20,45 @@
   <% } else { %>
     <div class="table-responsive">
       <table class="table equipment-table align-middle mb-0">
-        <thead><tr><th class="ps-4">Equipment</th><th>Borrower</th><th>Requested</th><th>Due date</th><th class="pe-4 text-end">Actions</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col" class="ps-4">Equipment</th>
+            <th scope="col">Borrower</th>
+            <th scope="col">Qty</th>
+            <th scope="col">Purpose</th>
+            <th scope="col">Requested</th>
+            <th scope="col">Due date</th>
+            <th scope="col" class="pe-4 text-end">Actions</th>
+          </tr>
+        </thead>
         <tbody>
           <% pendingRequests.forEach(request => { %>
             <tr>
-              <td class="ps-4"><span class="equipment-name"><%= request.equipment_name %></span></td>
+              <td class="ps-4">
+                <div class="equipment-name"><%= request.equipment_name %></div>
+                <span class="category-chip mt-1"><%= request.equipment_category %></span>
+              </td>
               <td><%= request.username %></td>
+              <td>
+                <div class="fw-semibold"><%= request.quantity %></div>
+                <div class="stock-meta"><%= request.equipment_available_quantity %> / <%= request.equipment_total_quantity %> avail</div>
+              </td>
+              <td class="purpose-cell"><%= request.purpose || '—' %></td>
               <td><%= request.requested_at %></td>
               <td><%= request.due_date %></td>
               <td class="pe-4">
                 <div class="action-group">
                   <form method="post" action="/requests/<%= request.id %>/approve">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-check me-1"></i>Approve</button>
+                    <button class="btn btn-primary btn-sm" type="submit" aria-label="Approve request for <%= request.equipment_name %> by <%= request.username %>">
+                      <i class="fa-solid fa-check me-1" aria-hidden="true"></i>Approve
+                    </button>
                   </form>
                   <form method="post" action="/requests/<%= request.id %>/reject">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-xmark me-1"></i>Reject</button>
+                    <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Reject request for <%= request.equipment_name %> by <%= request.username %>">
+                      <i class="fa-solid fa-xmark me-1" aria-hidden="true"></i>Reject
+                    </button>
                   </form>
                 </div>
               </td>
@@ -61,12 +83,26 @@
   <% } else { %>
     <div class="table-responsive">
       <table class="table equipment-table align-middle mb-0">
-        <thead><tr><th class="ps-4">Equipment</th><th>Borrower</th><th>Due date</th><th class="pe-4 text-end">Action</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col" class="ps-4">Equipment</th>
+            <th scope="col">Borrower</th>
+            <th scope="col">Qty</th>
+            <th scope="col">Purpose</th>
+            <th scope="col">Due date</th>
+            <th scope="col" class="pe-4 text-end">Action</th>
+          </tr>
+        </thead>
         <tbody>
           <% approvedRequests.forEach(request => { %>
             <tr>
-              <td class="ps-4"><span class="equipment-name"><%= request.equipment_name %></span></td>
+              <td class="ps-4">
+                <div class="equipment-name"><%= request.equipment_name %></div>
+                <span class="category-chip mt-1"><%= request.equipment_category %></span>
+              </td>
               <td><%= request.username %></td>
+              <td><span class="fw-semibold"><%= request.quantity %></span></td>
+              <td class="purpose-cell"><%= request.purpose || '—' %></td>
               <td>
                 <%= request.due_date %>
                 <% if (request.is_overdue) { %>
@@ -76,7 +112,9 @@
               <td class="pe-4 text-end">
                 <form method="post" action="/requests/<%= request.id %>/return">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                  <button class="btn btn-outline-primary btn-sm" type="submit"><i class="fa-solid fa-rotate-left me-1"></i>Mark returned</button>
+                  <button class="btn btn-outline-primary btn-sm" type="submit" aria-label="Mark <%= request.equipment_name %> borrowed by <%= request.username %> as returned">
+                    <i class="fa-solid fa-rotate-left me-1" aria-hidden="true"></i>Mark returned
+                  </button>
                 </form>
               </td>
             </tr>

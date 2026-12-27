@@ -1,10 +1,20 @@
+<%
+  const hasFilters = Boolean(filters && (filters.q || filters.status || filters.category));
+%>
 <div class="page-header">
   <div>
     <p class="eyebrow mb-2">RECORDS</p>
     <h1 class="page-title mb-2">Borrowing history</h1>
-    <p class="page-description mb-0">Completed and rejected borrowing requests.</p>
+    <p class="page-description mb-0">Completed and rejected borrowing requests (<%= totalCount %> total).</p>
   </div>
-  <a class="btn btn-outline-secondary" href="/admin/requests"><i class="fa-solid fa-arrow-left me-2"></i>Requests</a>
+  <div class="page-header-actions">
+    <a class="btn btn-primary" href="<%= exportUrl %>" aria-label="Export filtered borrowing history to CSV">
+      <i class="fa-solid fa-file-csv me-2" aria-hidden="true"></i>Export CSV
+    </a>
+    <a class="btn btn-outline-secondary" href="/admin/requests">
+      <i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Requests
+    </a>
+  </div>
 </div>
 
 <section class="card equipment-card" aria-labelledby="history-title">
@@ -13,28 +23,79 @@
       <h2 class="section-title mb-1" id="history-title">Past transactions</h2>
       <p class="section-description mb-0">A record of returned equipment and requests that were not approved.</p>
     </div>
-    <span class="item-count"><%= history.length %> <%= history.length === 1 ? 'record' : 'records' %></span>
+    <span class="item-count"><%= history.length %> <%= history.length === 1 ? 'record' : 'records' %><%= hasFilters ? ' matching' : '' %></span>
   </div>
+
+  <div class="filter-bar">
+    <form class="row g-2 align-items-center" method="get" action="/history" role="search" aria-label="Filter borrowing history">
+      <div class="col-12 col-md-5">
+        <label class="visually-hidden" for="hist-search">Search history</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+          <input class="form-control" id="hist-search" name="q" type="search" value="<%= filters.q %>" placeholder="Search borrower, equipment, category, or purpose..." aria-label="Search borrowing history">
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="visually-hidden" for="hist-category">Filter by category</label>
+        <select class="form-select form-select-sm" id="hist-category" name="category" aria-label="Filter history by category">
+          <option value="">All categories</option>
+          <% categories.forEach(cat => { %>
+            <option value="<%= cat %>" <%= filters.category === cat ? 'selected' : '' %>><%= cat %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="visually-hidden" for="hist-status">Filter by status</label>
+        <select class="form-select form-select-sm" id="hist-status" name="status" aria-label="Filter history by status">
+          <option value="">All statuses</option>
+          <% statuses.forEach(s => { %>
+            <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button class="btn btn-primary btn-sm flex-grow-1" type="submit" aria-label="Apply history filters"><i class="fa-solid fa-filter me-1" aria-hidden="true"></i>Filter</button>
+        <% if (hasFilters) { %>
+          <a class="btn btn-outline-secondary btn-sm" href="/history" title="Clear filters" aria-label="Clear history filters"><i class="fa-solid fa-xmark" aria-hidden="true"></i></a>
+        <% } %>
+      </div>
+    </form>
+  </div>
+
   <% if (!history.length) { %>
-    <div class="empty-state"><p class="mb-0">There are no completed borrowing transactions yet.</p></div>
+    <div class="empty-state">
+      <span class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
+      <h3><%= hasFilters ? 'No matching records' : 'No completed transactions yet' %></h3>
+      <p class="mb-0"><%= hasFilters ? 'Try clearing or adjusting your search and filters.' : 'Returned loans and rejected requests will appear here.' %></p>
+      <% if (hasFilters) { %>
+        <a class="btn btn-outline-secondary btn-sm mt-3" href="/history">Clear filters</a>
+      <% } %>
+    </div>
   <% } else { %>
     <div class="table-responsive">
       <table class="table equipment-table align-middle mb-0">
         <thead>
           <tr>
-            <th class="ps-4">Borrower</th>
-            <th>Equipment</th>
-            <th>Requested date</th>
-            <th>Due date</th>
-            <th>Returned date</th>
-            <th class="pe-4">Final status</th>
+            <th scope="col" class="ps-4">Borrower</th>
+            <th scope="col">Equipment</th>
+            <th scope="col">Qty</th>
+            <th scope="col">Purpose</th>
+            <th scope="col">Requested date</th>
+            <th scope="col">Due date</th>
+            <th scope="col">Returned date</th>
+            <th scope="col" class="pe-4">Final status</th>
           </tr>
         </thead>
         <tbody>
           <% history.forEach(entry => { %>
             <tr>
               <td class="ps-4"><%= entry.username %></td>
-              <td><span class="equipment-name"><%= entry.equipment_name %></span></td>
+              <td>
+                <div class="equipment-name"><%= entry.equipment_name %></div>
+                <span class="category-chip mt-1"><%= entry.equipment_category %></span>
+              </td>
+              <td><span class="fw-semibold"><%= entry.quantity %></span></td>
+              <td class="purpose-cell"><%= entry.purpose || '—' %></td>
               <td><%= entry.requested_at %></td>
               <td><%= entry.due_date %></td>
               <td><%= entry.returned_at || '—' %></td>

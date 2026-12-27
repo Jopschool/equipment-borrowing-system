@@ -1,0 +1,28 @@
+<div class="error-page-wrap">
+  <section class="card error-state-card" aria-labelledby="error-404-title">
+    <div class="card-body p-4 p-md-5 text-center">
+      <div class="error-state-icon error-state-icon-primary mx-auto mb-3" aria-hidden="true">
+        <i class="fa-solid fa-compass"></i>
+      </div>
+      <span class="error-code-pill error-code-primary mb-3">Error 404</span>
+      <h1 class="error-state-title mb-2" id="error-404-title">Page Not Found</h1>
+      <p class="error-state-message mb-4">
+        <%= locals.message || 'The page you are looking for does not exist or may have been moved.' %>
+      </p>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <% if (locals.user) { %>
+          <a href="/dashboard" class="btn btn-primary">
+            <i class="fa-solid fa-gauge-high me-2" aria-hidden="true"></i>Back to Dashboard
+          </a>
+        <% } else { %>
+          <a href="/login" class="btn btn-primary">
+            <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Sign in
+          </a>
+        <% } %>
+        <a href="/" class="btn btn-outline-secondary">
+          <i class="fa-solid fa-house me-2" aria-hidden="true"></i>Home
+        </a>
+      </div>
+    </div>
+  </section>
+</div>

@@ -20,7 +20,7 @@ function requireLogin(req, res, next) {
     return res.redirect('/login');
   }
 
-  req.user = user;          // { id, username, role } — never includes password_hash
+  req.user = user;          // { id, username, email, role } — never includes password_hash
   res.locals.user = user;   // available in EJS views
   next();
 }
@@ -35,7 +35,11 @@ function requireRole(...allowed) {
     (req, res, next) => {
       if (allowed.includes(req.user.role)) return next();
       if (wantsJson(req)) return res.status(403).json({ error: 'Forbidden' });
-      return res.status(403).send('403 Forbidden: you do not have permission to view this page.');
+      return res.status(403).render('layout', {
+        title: 'Access Denied',
+        contentView: '403',
+        message: 'You do not have permission to access this page.',
+      });
     },
   ];
 }

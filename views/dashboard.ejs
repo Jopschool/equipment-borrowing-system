@@ -1,3 +1,6 @@
+<%
+  const hasFilters = Boolean(filters && (filters.q || filters.status || filters.category));
+%>
 <div class="page-header">
   <div>
     <p class="eyebrow mb-2">OVERVIEW</p>
@@ -5,20 +8,20 @@
     <p class="page-description mb-0">Welcome back, <%= user.username %>. Here’s the latest snapshot of your equipment.</p>
   </div>
   <% if (user.role === 'admin' || user.role === 'custodian') { %>
-    <a href="/inventory" class="btn btn-primary"><i class="fa-solid fa-boxes-stacked me-2"></i>Manage inventory</a>
+    <a href="/inventory" class="btn btn-primary"><i class="fa-solid fa-boxes-stacked me-2" aria-hidden="true"></i>Manage inventory</a>
   <% } %>
 </div>
 
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-5 g-3 mb-4">
+<section class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-5 g-3 mb-4" aria-label="Equipment summary statistics">
   <div class="col">
     <div class="card stat-card stat-card-total h-100">
       <div class="card-body d-flex align-items-center">
-        <div class="stat-icon stat-icon-total me-3">
+        <div class="stat-icon stat-icon-total me-3" aria-hidden="true">
           <i class="fa-solid fa-boxes-stacked"></i>
         </div>
         <div>
           <div class="stat-label">Total items</div>
-          <div class="stat-value"><%= items.length %></div>
+          <div class="stat-value" data-stat="total"><%= stats.total %></div>
         </div>
       </div>
     </div>
@@ -27,12 +30,12 @@
   <div class="col">
     <div class="card stat-card stat-card-available h-100">
       <div class="card-body d-flex align-items-center">
-        <div class="stat-icon stat-icon-available me-3">
+        <div class="stat-icon stat-icon-available me-3" aria-hidden="true">
           <i class="fa-solid fa-circle-check"></i>
         </div>
         <div>
           <div class="stat-label">Available</div>
-          <div class="stat-value"><%= items.filter(i => i.status === 'available').length %></div>
+          <div class="stat-value" data-stat="available"><%= stats.available %></div>
         </div>
       </div>
     </div>
@@ -41,12 +44,12 @@
   <div class="col">
     <div class="card stat-card stat-card-borrowed h-100">
       <div class="card-body d-flex align-items-center">
-        <div class="stat-icon stat-icon-borrowed me-3">
+        <div class="stat-icon stat-icon-borrowed me-3" aria-hidden="true">
           <i class="fa-solid fa-hand-holding"></i>
         </div>
         <div>
           <div class="stat-label">Borrowed</div>
-          <div class="stat-value"><%= items.filter(i => i.status === 'borrowed').length %></div>
+          <div class="stat-value" data-stat="borrowed"><%= stats.borrowed %></div>
         </div>
       </div>
     </div>
@@ -55,12 +58,12 @@
   <div class="col">
     <div class="card stat-card stat-card-maintenance h-100">
       <div class="card-body d-flex align-items-center">
-        <div class="stat-icon stat-icon-maintenance me-3">
+        <div class="stat-icon stat-icon-maintenance me-3" aria-hidden="true">
           <i class="fa-solid fa-wrench"></i>
         </div>
         <div>
           <div class="stat-label">Maintenance</div>
-          <div class="stat-value"><%= items.filter(i => i.status === 'maintenance').length %></div>
+          <div class="stat-value" data-stat="maintenance"><%= stats.maintenance %></div>
         </div>
       </div>
     </div>
@@ -69,33 +72,72 @@
   <div class="col">
     <div class="card stat-card stat-card-overdue h-100">
       <div class="card-body d-flex align-items-center">
-        <div class="stat-icon stat-icon-overdue me-3">
+        <div class="stat-icon stat-icon-overdue me-3" aria-hidden="true">
           <i class="fa-solid fa-triangle-exclamation"></i>
         </div>
         <div>
           <div class="stat-label">Overdue</div>
-          <div class="stat-value"><%= overdueCount %></div>
+          <div class="stat-value" data-stat="overdue"><%= overdueCount %></div>
         </div>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<div class="card equipment-card">
+<section class="card equipment-card" aria-labelledby="equipment-overview-heading">
   <div class="card-header equipment-card-header">
     <div>
-      <h2 class="section-title mb-1">Equipment overview</h2>
-      <p class="section-description mb-0">A quick look at the equipment currently in your system.</p>
+      <h2 class="section-title mb-1" id="equipment-overview-heading">Equipment overview</h2>
+      <p class="section-description mb-0">Search and filter equipment across categories and live stock availability.</p>
     </div>
-    <span class="item-count"><%= items.length %> <%= items.length === 1 ? 'item' : 'items' %></span>
+    <span class="item-count"><%= items.length %> <%= items.length === 1 ? 'item' : 'items' %><%= hasFilters ? ' matching' : '' %></span>
   </div>
+
+  <div class="filter-bar">
+    <form class="row g-2 align-items-center" method="get" action="/dashboard" role="search" aria-label="Filter equipment list">
+      <div class="col-12 col-md-5">
+        <label class="visually-hidden" for="dash-search">Search equipment</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+          <input class="form-control" id="dash-search" name="q" type="search" value="<%= filters.q %>" placeholder="Search name, description, or category..." aria-label="Search equipment by name, description, or category">
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="visually-hidden" for="dash-category">Filter by category</label>
+        <select class="form-select form-select-sm" id="dash-category" name="category" aria-label="Filter equipment by category">
+          <option value="">All categories</option>
+          <% categories.forEach(cat => { %>
+            <option value="<%= cat %>" <%= filters.category === cat ? 'selected' : '' %>><%= cat %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="visually-hidden" for="dash-status">Filter by status</label>
+        <select class="form-select form-select-sm" id="dash-status" name="status" aria-label="Filter equipment by status">
+          <option value="">All statuses</option>
+          <% statuses.forEach(s => { %>
+            <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button class="btn btn-primary btn-sm flex-grow-1" type="submit" aria-label="Apply equipment filters"><i class="fa-solid fa-filter me-1" aria-hidden="true"></i>Filter</button>
+        <% if (hasFilters) { %>
+          <a class="btn btn-outline-secondary btn-sm" href="/dashboard" title="Clear filters" aria-label="Clear equipment filters"><i class="fa-solid fa-xmark" aria-hidden="true"></i></a>
+        <% } %>
+      </div>
+    </form>
+  </div>
+
   <div class="card-body p-0">
     <% if (!items.length) { %>
       <div class="empty-state">
-        <span class="empty-state-icon"><i class="fa-solid fa-box-open"></i></span>
-        <h3>No equipment yet</h3>
-        <p>Newly added equipment will appear here.</p>
-        <% if (user.role === 'admin' || user.role === 'custodian') { %>
+        <span class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-box-open"></i></span>
+        <h3><%= hasFilters ? 'No matching equipment' : 'No equipment yet' %></h3>
+        <p><%= hasFilters ? 'Try adjusting your search or filter selections.' : 'Newly added equipment will appear here.' %></p>
+        <% if (hasFilters) { %>
+          <a class="btn btn-outline-secondary btn-sm" href="/dashboard">Clear filters</a>
+        <% } else if (user.role === 'admin' || user.role === 'custodian') { %>
           <a class="btn btn-primary btn-sm" href="/inventory">Add equipment</a>
         <% } %>
       </div>
@@ -104,20 +146,32 @@
         <table class="table equipment-table align-middle mb-0">
           <thead>
             <tr>
-              <th class="ps-4">Equipment</th>
-              <th>Description</th>
-              <th class="pe-4">Status</th>
-              <% if (user.role === 'borrower') { %><th class="pe-4">Action</th><% } %>
+              <th scope="col" class="ps-4">Equipment</th>
+              <th scope="col">Category</th>
+              <th scope="col">Description</th>
+              <th scope="col">Stock</th>
+              <th scope="col" class="pe-4">Status</th>
+              <% if (user.role === 'borrower') { %><th scope="col" class="pe-4">Borrow Request</th><% } %>
             </tr>
           </thead>
           <tbody>
             <% items.forEach(i => { %>
               <tr>
                 <td class="ps-4">
-                  <span class="equipment-name-icon"><i class="fa-solid fa-box"></i></span>
+                  <span class="equipment-name-icon" aria-hidden="true"><i class="fa-solid fa-box"></i></span>
                   <span class="equipment-name"><%= i.name %></span>
                 </td>
+                <td><span class="category-chip"><%= i.category %></span></td>
                 <td class="equipment-description"><%= i.description || 'No description provided' %></td>
+                <td>
+                  <div class="stock-summary">
+                    <strong><%= i.available_quantity %></strong> / <%= i.quantity %>
+                    <span class="text-muted-2 small">avail</span>
+                  </div>
+                  <% if (i.borrowed_quantity > 0) { %>
+                    <div class="stock-meta"><%= i.borrowed_quantity %> on loan</div>
+                  <% } %>
+                </td>
                 <td class="pe-4">
                   <span class="status-badge status-<%= String(i.status).toLowerCase() %>">
                     <span class="status-dot"></span><%= i.status %>
@@ -128,17 +182,31 @@
                 </td>
                 <% if (user.role === 'borrower') { %>
                   <td class="pe-4">
-                    <% if (i.status === 'available' && !i.has_active_request) { %>
+                    <% if (i.status === 'available' && i.available_quantity > 0 && !i.has_active_request) { %>
                       <form class="borrow-request-form" method="post" action="/request-borrow/<%= i.id %>">
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                        <label class="visually-hidden" for="due-date-<%= i.id %>">Due date for <%= i.name %></label>
-                        <input class="form-control form-control-sm" id="due-date-<%= i.id %>" name="due_date" type="date" min="<%= today %>" required>
-                        <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-hand-holding me-1"></i>Request to borrow</button>
+                        <div class="borrow-form-row">
+                          <div class="borrow-qty-field">
+                            <label class="visually-hidden" for="qty-<%= i.id %>">Quantity for <%= i.name %></label>
+                            <input class="form-control form-control-sm" id="qty-<%= i.id %>" name="quantity" type="number" min="1" max="<%= i.available_quantity %>" value="1" required title="Quantity (max <%= i.available_quantity %>)" aria-label="Quantity to borrow for <%= i.name %>">
+                          </div>
+                          <div class="borrow-date-field">
+                            <label class="visually-hidden" for="due-date-<%= i.id %>">Due date for <%= i.name %></label>
+                            <input class="form-control form-control-sm" id="due-date-<%= i.id %>" name="due_date" type="date" min="<%= today %>" required title="Due date" aria-label="Due date for <%= i.name %>">
+                          </div>
+                        </div>
+                        <div class="borrow-form-row">
+                          <label class="visually-hidden" for="purpose-<%= i.id %>">Purpose of borrowing <%= i.name %></label>
+                          <input class="form-control form-control-sm borrow-purpose-input" id="purpose-<%= i.id %>" name="purpose" type="text" required minlength="5" maxlength="300" placeholder="Purpose of borrowing (e.g., CS101 lab demo)" aria-label="Purpose of borrowing <%= i.name %>">
+                          <button class="btn btn-primary btn-sm flex-shrink-0" type="submit" aria-label="Submit borrow request for <%= i.name %>"><i class="fa-solid fa-hand-holding me-1" aria-hidden="true"></i>Request</button>
+                        </div>
                       </form>
-                    <% } else if (i.status === 'available' && i.has_active_request) { %>
+                    <% } else if (i.active_request_status === 'pending') { %>
                       <span class="status-badge status-pending"><span class="status-dot"></span>Request pending</span>
+                    <% } else if (i.active_request_status === 'approved') { %>
+                      <span class="status-badge status-approved"><span class="status-dot"></span>Currently borrowed</span>
                     <% } else { %>
-                      <span class="text-muted small">Not available</span>
+                      <span class="text-muted-2 small">Not available</span>
                     <% } %>
                   </td>
                 <% } %>
@@ -149,14 +217,14 @@
       </div>
     <% } %>
   </div>
-</div>
+</section>
 
 <% if (user.role === 'borrower') { %>
-  <div class="card equipment-card mt-4">
+  <section class="card equipment-card mt-4" aria-labelledby="my-requests-heading">
     <div class="card-header equipment-card-header">
       <div>
-        <h2 class="section-title mb-1">My borrowing requests</h2>
-        <p class="section-description mb-0">Track the status and due date of your requests.</p>
+        <h2 class="section-title mb-1" id="my-requests-heading">My borrowing requests</h2>
+        <p class="section-description mb-0">Track the status, quantity, purpose, and due date of your requests.</p>
       </div>
       <span class="item-count"><%= myRequests.length %> <%= myRequests.length === 1 ? 'request' : 'requests' %></span>
     </div>
@@ -165,11 +233,24 @@
     <% } else { %>
       <div class="table-responsive">
         <table class="table equipment-table align-middle mb-0">
-          <thead><tr><th class="ps-4">Equipment</th><th>Requested</th><th>Due date</th><th class="pe-4">Status</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col" class="ps-4">Equipment</th>
+              <th scope="col">Category</th>
+              <th scope="col">Qty</th>
+              <th scope="col">Purpose</th>
+              <th scope="col">Requested</th>
+              <th scope="col">Due date</th>
+              <th scope="col" class="pe-4">Status</th>
+            </tr>
+          </thead>
           <tbody>
             <% myRequests.forEach(request => { %>
               <tr>
                 <td class="ps-4"><span class="equipment-name"><%= request.equipment_name %></span></td>
+                <td><span class="category-chip"><%= request.equipment_category %></span></td>
+                <td><span class="fw-semibold"><%= request.quantity %></span></td>
+                <td class="purpose-cell"><%= request.purpose || '—' %></td>
                 <td><%= request.requested_at %></td>
                 <td>
                   <%= request.due_date %>
@@ -184,5 +265,5 @@
         </table>
       </div>
     <% } %>
-  </div>
+  </section>
 <% } %>
