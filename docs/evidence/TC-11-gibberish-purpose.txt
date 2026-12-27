@@ -1,0 +1,9 @@
+Test Case: TC-11 — Gibberish borrow purpose validation
+Executed: 2026-12-27T06:40:21.474Z
+purpose="zzzzzzz" (repeated char) -> HTTP 302 | Location: /dashboard?error=Please%20enter%20a%20clear%2C%20meaningful%20purpose%20of%20borrowing%20(avoid%20repeated%20characters%20or%20gibberish). | Message: "Please enter a clear, meaningful purpose of borrowing (avoid repeated characters or gibberish)."
+purpose="12345678" (numbers only) -> HTTP 302 | Location: /dashboard?error=Purpose%20of%20borrowing%20must%20include%20at%20least%205%20meaningful%20letters%20(not%20just%20numbers%20or%20symbols). | Message: "Purpose of borrowing must include at least 5 meaningful letters (not just numbers or symbols)."
+purpose="asdfgh" (6 distinct letters, keyboard mash) -> HTTP 302 | Location: /dashboard?success=Borrowing%20request%20for%201x%20%22Dell%20Latitude%205440%22%20submitted%20for%20approval. | Message: "Borrowing request for 1x "Dell Latitude 5440" submitted for approval."
+
+HONEST FINDING: validatePurpose() in routes/requests.js blocks repeated characters ("zzzzzzz")
+and numbers/symbols-only strings ("12345678"), but ACCEPTS "asdfgh" because it has 6 distinct
+letters and no 5-in-a-row repeat. Logged honestly without modifying app code.

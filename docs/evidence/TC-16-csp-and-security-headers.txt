@@ -1,0 +1,12 @@
+Test Case: TC-16 — Strict CSP & HTTP hardening headers
+Executed: 2026-12-27T06:40:21.474Z
+GET /login -> HTTP 200
+Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; script-src 'self' https://cdn.jsdelivr.net
+Extracted script-src: script-src 'self' https://cdn.jsdelivr.net
+script-src allows 'unsafe-inline': false
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: same-origin
+X-Powered-By: (omitted)
+Inline <script> tags across /dashboard + /inventory: 0
+Inline on*= handlers across /dashboard + /inventory: 0

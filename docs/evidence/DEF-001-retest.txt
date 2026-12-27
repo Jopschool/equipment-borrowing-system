@@ -1,0 +1,6 @@
+Defect: DEF-001 — .env secrets and node_modules tracked in GitHub repository
+Retest Commit: d6f4903
+Executed: 2026-12-27T06:40:21.474Z
+Command: git ls-files .env node_modules
+Output: (empty — 0 tracked files)
+Result: PASS

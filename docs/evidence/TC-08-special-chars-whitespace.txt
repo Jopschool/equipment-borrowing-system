@@ -1,0 +1,7 @@
+Test Case: TC-08 — Special characters & leading/trailing whitespace
+Executed: 2026-12-27T06:40:21.474Z
+Stored name from POST /inventory "  Epson EB-X51 Projector  ": "Epson EB-X51 Projector" (trimmed: true)
+Stored description: "Lab kit for Peña & O'Brien"
+GET /dashboard?q=Peña -> HTTP 200 | matches Epson item: true
+GET /dashboard?q=O'Brien -> HTTP 200 | matches Epson item: true
+GET /dashboard?q=%20%20Projector%20%20 -> HTTP 200 | matches Epson item: true

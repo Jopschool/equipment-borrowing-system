@@ -1,0 +1,8 @@
+Test Case: TC-17 — CSV formula injection neutralization
+Executed: 2026-12-27T06:40:21.474Z
+Injected borrow purpose: =SUM(A1:A2)
+GET /history/export -> HTTP 200
+Neutralized cell "'=SUM(A1:A2)" present: true
+
+--- MATCHING CSV LINE ---
+"4","borrower2","b2@test.campus.edu","Oscilloscope Kit","Electronics","1","'=SUM(A1:A2)","2026-12-27 06:40:47","2027-01-06","2026-12-27 06:40:47","returned"
