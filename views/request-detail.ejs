@@ -1,0 +1,48 @@
+<div class="page-header">
+  <div>
+    <p class="eyebrow mb-2">BORROWING REQUEST</p>
+    <h1 class="page-title mb-2">Request #<%= requestItem.id %></h1>
+    <p class="page-description mb-0">Details and current status for this equipment borrowing request.</p>
+  </div>
+  <a href="<%= (user.role === 'admin' || user.role === 'custodian') ? '/admin/requests' : '/dashboard' %>" class="btn btn-outline-secondary">
+    <i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Back
+  </a>
+</div>
+
+<section class="card equipment-card" aria-labelledby="request-detail-heading">
+  <div class="card-header equipment-card-header">
+    <div>
+      <h2 class="section-title mb-1" id="request-detail-heading"><%= requestItem.equipment_name %></h2>
+      <p class="section-description mb-0">Category: <%= requestItem.equipment_category %></p>
+    </div>
+    <span class="status-badge status-<%= requestItem.status %>">
+      <span class="status-dot"></span><%= requestItem.status %>
+    </span>
+  </div>
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Borrower</dt>
+      <dd class="col-sm-9"><%= requestItem.username %><% if (requestItem.email) { %> (<%= requestItem.email %>)<% } %></dd>
+
+      <dt class="col-sm-3">Quantity</dt>
+      <dd class="col-sm-9"><%= requestItem.quantity %></dd>
+
+      <dt class="col-sm-3">Purpose</dt>
+      <dd class="col-sm-9"><%= requestItem.purpose || '—' %></dd>
+
+      <dt class="col-sm-3">Requested At</dt>
+      <dd class="col-sm-9"><%= requestItem.requested_at %></dd>
+
+      <dt class="col-sm-3">Due Date</dt>
+      <dd class="col-sm-9">
+        <%= requestItem.due_date %>
+        <% if (requestItem.status === 'approved' && requestItem.due_date < today) { %>
+          <span class="status-badge status-overdue ms-1"><span class="status-dot"></span>Overdue</span>
+        <% } %>
+      </dd>
+
+      <dt class="col-sm-3">Returned At</dt>
+      <dd class="col-sm-9"><%= requestItem.returned_at || 'Not returned yet' %></dd>
+    </dl>
+  </div>
+</section>
