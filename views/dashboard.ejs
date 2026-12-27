@@ -183,21 +183,22 @@
                 <% if (user.role === 'borrower') { %>
                   <td class="pe-4">
                     <% if (i.status === 'available' && i.available_quantity > 0 && !i.has_active_request) { %>
+                      <% const savedForm = (locals.borrowForm && locals.borrowForm.equipmentId === i.id) ? locals.borrowForm : null; %>
                       <form class="borrow-request-form" method="post" action="/request-borrow/<%= i.id %>">
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <div class="borrow-form-row">
                           <div class="borrow-qty-field">
                             <label class="visually-hidden" for="qty-<%= i.id %>">Quantity for <%= i.name %></label>
-                            <input class="form-control form-control-sm" id="qty-<%= i.id %>" name="quantity" type="number" min="1" max="<%= i.available_quantity %>" value="1" required title="Quantity (max <%= i.available_quantity %>)" aria-label="Quantity to borrow for <%= i.name %>">
+                            <input class="form-control form-control-sm" id="qty-<%= i.id %>" name="quantity" type="number" min="1" max="<%= i.available_quantity %>" value="<%= savedForm ? savedForm.quantity : '1' %>" required title="Quantity (max <%= i.available_quantity %>)" aria-label="Quantity to borrow for <%= i.name %>">
                           </div>
                           <div class="borrow-date-field">
                             <label class="visually-hidden" for="due-date-<%= i.id %>">Due date for <%= i.name %></label>
-                            <input class="form-control form-control-sm" id="due-date-<%= i.id %>" name="due_date" type="date" min="<%= today %>" required title="Due date" aria-label="Due date for <%= i.name %>">
+                            <input class="form-control form-control-sm" id="due-date-<%= i.id %>" name="due_date" type="date" min="<%= today %>" value="<%= savedForm ? savedForm.due_date : '' %>" required title="Due date" aria-label="Due date for <%= i.name %>">
                           </div>
                         </div>
                         <div class="borrow-form-row">
                           <label class="visually-hidden" for="purpose-<%= i.id %>">Purpose of borrowing <%= i.name %></label>
-                          <input class="form-control form-control-sm borrow-purpose-input" id="purpose-<%= i.id %>" name="purpose" type="text" required minlength="5" maxlength="300" placeholder="Purpose of borrowing (e.g., CS101 lab demo)" aria-label="Purpose of borrowing <%= i.name %>">
+                          <input class="form-control form-control-sm borrow-purpose-input" id="purpose-<%= i.id %>" name="purpose" type="text" required minlength="5" maxlength="300" value="<%= savedForm ? savedForm.purpose : '' %>" placeholder="Purpose of borrowing (e.g., CS101 lab demo)" aria-label="Purpose of borrowing <%= i.name %>">
                           <button class="btn btn-primary btn-sm flex-shrink-0" type="submit" aria-label="Submit borrow request for <%= i.name %>"><i class="fa-solid fa-hand-holding me-1" aria-hidden="true"></i>Request</button>
                         </div>
                       </form>
@@ -247,7 +248,7 @@
           <tbody>
             <% myRequests.forEach(request => { %>
               <tr>
-                <td class="ps-4"><span class="equipment-name"><%= request.equipment_name %></span></td>
+                <td class="ps-4"><a class="equipment-name text-decoration-none" href="/requests/<%= request.id %>"><%= request.equipment_name %></a></td>
                 <td><span class="category-chip"><%= request.equipment_category %></span></td>
                 <td><span class="fw-semibold"><%= request.quantity %></span></td>
                 <td class="purpose-cell"><%= request.purpose || '—' %></td>

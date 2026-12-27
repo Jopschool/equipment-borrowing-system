@@ -7,7 +7,16 @@ const {
   escapeLike,
   getCategories,
 } = require('../config/database');
-const { requireRole } = require('../middleware/auth');
+const { requireLogin, requireRole } = require('../middleware/auth');
+const {
+  toId,
+  validateDueDate,
+  validatePurpose,
+  validateRequestQuantity,
+  computeStockState,
+  toCsvCell,
+} = require('../lib/validation');
+const { buildDashboardData } = require('../lib/dashboardData');
 
 const router = express.Router();
 const requireBorrower = requireRole(ROLES.BORROWER);
@@ -15,62 +24,24 @@ const requireCustodian = requireRole(ROLES.ADMIN, ROLES.CUSTODIAN);
 
 const HISTORY_STATUSES = Object.freeze(['returned', 'rejected']);
 
-const toId = (value) => (/^\d+$/.test(value) && Number(value) > 0 ? Number(value) : null);
+const wantsJson = (req) => req.xhr || req.originalUrl.startsWith('/api/') || req.accepts(['html', 'json']) === 'json';
 
 function getTodayDate() {
   return db.prepare("SELECT date('now') AS today").get().today;
 }
 
-function validateDueDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
-    return { ok: false, error: 'Please select a valid due date (YYYY-MM-DD).' };
-  }
-  const trimmed = value.trim();
-  const date = new Date(`${trimmed}T00:00:00Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== trimmed) {
-    return { ok: false, error: 'Please select a valid calendar due date.' };
-  }
-  if (trimmed < getTodayDate()) {
-    return { ok: false, error: 'Due date cannot be in the past. Please choose today or a future date.' };
-  }
-  return { ok: true, value: trimmed };
-}
-
-function validatePurpose(raw) {
-  const cleaned = String(raw || '').trim().replace(/\s+/g, ' ');
-  if (!cleaned) {
-    return { ok: false, error: 'Purpose of borrowing is required.' };
-  }
-  if (cleaned.length > 300) {
-    return { ok: false, error: 'Purpose of borrowing must be 300 characters or fewer.' };
-  }
-  const letters = cleaned.match(/\p{L}/gu) || [];
-  if (cleaned.length < 5 || letters.length < 5) {
-    return {
-      ok: false,
-      error: 'Purpose of borrowing must include at least 5 meaningful letters (not just numbers or symbols).',
-    };
-  }
-  const uniqueLetters = new Set(letters.map((ch) => ch.toLowerCase()));
-  if (uniqueLetters.size < 3 || /(.)\1{4,}/i.test(cleaned)) {
-    return {
-      ok: false,
-      error: 'Please enter a clear, meaningful purpose of borrowing (avoid repeated characters or gibberish).',
-    };
-  }
-  return { ok: true, value: cleaned };
-}
-
-function validateRequestQuantity(raw) {
-  const str = String(raw ?? '').trim();
-  if (!/^\d+$/.test(str)) {
-    return { ok: false, error: 'Requested quantity must be a whole number greater than 0.' };
-  }
-  const qty = Number(str);
-  if (!Number.isSafeInteger(qty) || qty <= 0 || qty > 10000) {
-    return { ok: false, error: 'Requested quantity must be at least 1.' };
-  }
-  return { ok: true, value: qty };
+function renderBorrowError(req, res, equipmentId, errorMessage) {
+  const borrowForm = {
+    equipmentId,
+    quantity: req.body && req.body.quantity !== undefined ? String(req.body.quantity) : '1',
+    due_date: req.body && req.body.due_date !== undefined ? String(req.body.due_date) : '',
+    purpose: req.body && req.body.purpose !== undefined ? String(req.body.purpose) : '',
+  };
+  return res.status(422).render('layout', {
+    ...buildDashboardData(req.user, {}),
+    error: errorMessage,
+    borrowForm,
+  });
 }
 
 const requestQueries = {
@@ -101,25 +72,70 @@ const requestQueries = {
   totalHistoryCount: db.prepare("SELECT COUNT(*) AS count FROM requests WHERE status IN ('returned', 'rejected')"),
 };
 
+router.get('/requests/:id', requireLogin, (req, res) => {
+  const requestId = toId(req.params.id);
+  const notFound = () => {
+    if (wantsJson(req)) return res.status(404).json({ error: 'Not Found' });
+    return res.status(404).render('layout', {
+      title: 'Page Not Found',
+      contentView: '404',
+      message: 'The borrowing request you are looking for does not exist.',
+    });
+  };
+
+  if (requestId === null) return notFound();
+
+  const isPrivileged = req.user.role === ROLES.ADMIN || req.user.role === ROLES.CUSTODIAN;
+  const row = isPrivileged
+    ? db.prepare(`
+        SELECT r.id, r.user_id, r.status, r.requested_at, r.due_date, r.returned_at,
+               r.purpose, r.quantity, u.username, u.email,
+               e.name AS equipment_name, e.category AS equipment_category
+        FROM requests r
+        JOIN users u ON u.id = r.user_id
+        JOIN equipment e ON e.id = r.equipment_id
+        WHERE r.id = ?
+      `).get(requestId)
+    : db.prepare(`
+        SELECT r.id, r.user_id, r.status, r.requested_at, r.due_date, r.returned_at,
+               r.purpose, r.quantity, u.username, u.email,
+               e.name AS equipment_name, e.category AS equipment_category
+        FROM requests r
+        JOIN users u ON u.id = r.user_id
+        JOIN equipment e ON e.id = r.equipment_id
+        WHERE r.id = ? AND r.user_id = ?
+      `).get(requestId, req.user.id);
+
+  if (!row) return notFound();
+
+  return res.render('layout', {
+    title: `Request #${row.id}`,
+    contentView: 'request-detail',
+    requestItem: row,
+    today: getTodayDate(),
+  });
+});
+
 router.post('/request-borrow/:equipmentId', requireBorrower, (req, res, next) => {
   const equipmentId = toId(req.params.equipmentId);
   if (equipmentId === null) {
-    return res.redirect('/dashboard?error=' + encodeURIComponent('Invalid equipment selected.'));
+    return renderBorrowError(req, res, null, 'Invalid equipment selected.');
   }
 
-  const dueDateCheck = validateDueDate(req.body.due_date);
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const dueDateCheck = validateDueDate(body.due_date, getTodayDate());
   if (!dueDateCheck.ok) {
-    return res.redirect('/dashboard?error=' + encodeURIComponent(dueDateCheck.error));
+    return renderBorrowError(req, res, equipmentId, dueDateCheck.error);
   }
 
-  const purposeCheck = validatePurpose(req.body.purpose);
+  const purposeCheck = validatePurpose(body.purpose);
   if (!purposeCheck.ok) {
-    return res.redirect('/dashboard?error=' + encodeURIComponent(purposeCheck.error));
+    return renderBorrowError(req, res, equipmentId, purposeCheck.error);
   }
 
-  const qtyCheck = validateRequestQuantity(req.body.quantity);
+  const qtyCheck = validateRequestQuantity(body.quantity);
   if (!qtyCheck.ok) {
-    return res.redirect('/dashboard?error=' + encodeURIComponent(qtyCheck.error));
+    return renderBorrowError(req, res, equipmentId, qtyCheck.error);
   }
 
   try {
@@ -139,7 +155,7 @@ router.post('/request-borrow/:equipmentId', requireBorrower, (req, res, next) =>
         FROM requests
         WHERE equipment_id = ? AND status = 'approved'
       `).get(equipmentId).total;
-      const availableQty = Math.max(0, equipment.quantity - borrowedQty);
+      const availableQty = computeStockState(equipment.quantity, borrowedQty, equipment.status).availableQuantity;
 
       if (availableQty <= 0) return { code: 'unavailable' };
       if (qtyCheck.value > availableQty) {
@@ -155,26 +171,29 @@ router.post('/request-borrow/:equipmentId', requireBorrower, (req, res, next) =>
 
     const result = createRequest();
     if (result.code === 'not-found') {
-      return res.redirect('/dashboard?error=' + encodeURIComponent('That equipment item could not be found.'));
+      return renderBorrowError(req, res, equipmentId, 'That equipment item could not be found.');
     }
     if (result.code === 'unavailable') {
-      return res.redirect('/dashboard?error=' + encodeURIComponent('That equipment is no longer available.'));
+      return renderBorrowError(req, res, equipmentId, 'That equipment is no longer available.');
     }
     if (result.code === 'duplicate') {
-      return res.redirect('/dashboard?error=' + encodeURIComponent('You already have an active request or loan for that equipment.'));
+      return renderBorrowError(req, res, equipmentId, 'You already have an active request or loan for that equipment.');
     }
     if (result.code === 'insufficient-stock') {
       const unitWord = result.availableQty === 1 ? 'unit is' : 'units are';
-      return res.redirect('/dashboard?error=' + encodeURIComponent(
+      return renderBorrowError(
+        req,
+        res,
+        equipmentId,
         `Requested quantity exceeds available stock. Only ${result.availableQty} ${unitWord} available for "${result.name}".`,
-      ));
+      );
     }
-    return res.redirect('/dashboard?success=' + encodeURIComponent(
+    return res.redirect(303, '/dashboard?success=' + encodeURIComponent(
       `Borrowing request for ${result.quantity}x "${result.name}" submitted for approval.`,
     ));
   } catch (err) {
     if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-      return res.redirect('/dashboard?error=' + encodeURIComponent('You already have an active request for that equipment.'));
+      return renderBorrowError(req, res, equipmentId, 'You already have an active request for that equipment.');
     }
     return next(err);
   }
@@ -236,16 +255,6 @@ function getFilteredHistory(query) {
     categories,
     filters: { q: search, status: statusFilter, category: categoryFilter },
   };
-}
-
-// Sanitize a single CSV field: neutralize spreadsheet formula prefixes and quote safely.
-function toCsvCell(value) {
-  let str = value === null || value === undefined ? '' : String(value);
-  str = str.replace(/\r\n|\r|\n/g, ' ');
-  if (/^[\t ]*[=+\-@]/.test(str) || str.startsWith('\t')) {
-    str = `'${str}`;
-  }
-  return `"${str.replace(/"/g, '""')}"`;
 }
 
 router.get('/history', requireCustodian, (req, res) => {
