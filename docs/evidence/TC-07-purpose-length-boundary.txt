@@ -1,0 +1,5 @@
+Test Case: TC-07 — Purpose length boundary (4 vs 5 letters)
+Executed: 2026-12-27T06:40:21.474Z
+Target Equipment: "Audio Mixer Pro" (id=3)
+purpose="Demo" (4 letters) -> HTTP 302 | Location: /dashboard?error=Purpose%20of%20borrowing%20must%20include%20at%20least%205%20meaningful%20letters%20(not%20just%20numbers%20or%20symbols). | Message: "Purpose of borrowing must include at least 5 meaningful letters (not just numbers or symbols)."
+purpose="Demos" (5 letters) -> HTTP 302 | Location: /dashboard?success=Borrowing%20request%20for%201x%20%22Audio%20Mixer%20Pro%22%20submitted%20for%20approval. | Message: "Borrowing request for 1x "Audio Mixer Pro" submitted for approval."

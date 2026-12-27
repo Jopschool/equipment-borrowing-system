@@ -1,0 +1,5 @@
+Test Case: TC-15 — CSRF token validation (missing & invalid -> 403)
+Executed: 2026-12-27T06:40:21.474Z
+POST /register (missing _csrf) -> HTTP 403 | Error 403 pill: true
+POST /request-borrow/5 (invalid _csrf="tampered-invalid-csrf-token") -> HTTP 403
+  -> UI Message: "Your security token (CSRF) is invalid or has expired. Please go back, reload the page, and try again."

@@ -1,0 +1,8 @@
+Test Case: TC-12 — Delete equipment with existing borrowing history
+Executed: 2026-12-27T06:40:21.474Z
+Actor: admin1 (role: admin)
+POST /inventory/1/delete (Epson EB-X51 Projector, has returned loan history)
+  -> HTTP 302
+  -> Location: /inventory?error=Equipment%20with%20borrowing%20history%20cannot%20be%20deleted.%20Set%20its%20status%20to%20retired%20instead.
+  -> Message: "Equipment with borrowing history cannot be deleted. Set its status to retired instead."
+  -> Item still exists in DB: true

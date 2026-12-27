@@ -1,0 +1,6 @@
+Defect: DEF-004 — Missing student self-registration & equipment category/search filters
+Retest Commit: d6f4903
+Executed: 2026-12-27T06:40:21.474Z
+GET /register -> HTTP 200
+GET /dashboard?category=Projectors -> HTTP 200 | contains Epson EB-X51 Projector: true | excludes Dell Latitude 5440: false
+Result: PASS

@@ -1,0 +1,4 @@
+Test Case: TC-10 — Past due date & invalid calendar date
+Executed: 2026-12-27T06:40:21.474Z
+due_date="2020-01-01" -> HTTP 302 | Location: /dashboard?error=Due%20date%20cannot%20be%20in%20the%20past.%20Please%20choose%20today%20or%20a%20future%20date. | Message: "Due date cannot be in the past. Please choose today or a future date."
+due_date="2027-02-30" -> HTTP 302 | Location: /dashboard?error=Please%20select%20a%20valid%20calendar%20due%20date. | Message: "Please select a valid calendar due date."
