@@ -1,0 +1,97 @@
+=== VITEST RUN 1 (exit code: 0) ===
+node.exe : ◇ injected env (3) from .env.test
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (◇ injected env (3) from .env.test:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/Projects/equipment-borrowing-system[39m
+
+◇ injected env (3) from .env.test
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mGET /health returns 200 { status: "ok" }[32m 9[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mredirects anonymous access to protected routes to /login[32m 7[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mreturns 404 without leaking data when borrower2 accesses borrower1 request #7[32m 10[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mallows borrower1 to view their own request #7[32m 9[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mshows a helpful empty state for borrower2 who has zero requests[32m 12[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mrefuses borrower1 access to /inventory and /history with 403[32m 15[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mallows admin to access /inventory and custodian to access /history[32m 19[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mrejects POST borrow request with missing or invalid CSRF token (403)[32m 15[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mreturns 422 on invalid borrow request (below-min purpose), shows exact error, and preserves typed input[32m 23[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mreturns 422 on keyboard-row gibberish purpose (DEF-007) and preserves typed input[32m 19[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mreturns 303 PRG redirect on valid borrow request[32m 20[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22maccepts a valid borrow request and returns normalized values[32m 7[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects an unknown or invalid category[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects missing or unknown equipment[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects purpose at min - 1 (4 chars)[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22maccepts purpose at exact min (5 chars)[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22maccepts purpose at exact max (300 chars)[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects purpose at max + 1 (301 chars)[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects empty string and spaces-only purpose[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mtrims surrounding whitespace and collapses repeated spaces[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22maccepts Spanish ñ and apostrophes such as O'Brien[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects repeated chars and keyboard-row mash (DEF-007) while allowing course codes[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mhandles missing body safely without throwing[32m 1[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mvalidates due date format, calendar validity, and past dates[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mvalidates quantity boundaries and rejects non-integers[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mcalculates multi-unit stock and status transitions accurately[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mneutralizes CSV formula-injection prefixes and escapes quotes[32m 0[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m
+[2m   Start at [22m 20:20:42
+[2m   Duration [22m 4.16s[2m (tests 52%, import 45%, worker 2%)[22m
+
+[2m    Isolate [22m [33m2 workers spawned[39m[2m · ~281ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~281ms faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+
+=== VITEST RUN 2 (exit code: 0) ===
+node.exe : ◇ injected env (3) from .env.test
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (◇ injected env (3) from .env.test:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/Projects/equipment-borrowing-system[39m
+
+◇ injected env (3) from .env.test
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mGET /health returns 200 { status: "ok" }[32m 8[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mredirects anonymous access to protected routes to /login[32m 8[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mreturns 404 without leaking data when borrower2 accesses borrower1 request #7[32m 9[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mallows borrower1 to view their own request #7[32m 9[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mshows a helpful empty state for borrower2 who has zero requests[32m 9[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mrefuses borrower1 access to /inventory and /history with 403[32m 15[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mallows admin to access /inventory and custodian to access /history[32m 17[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mrejects POST borrow request with missing or invalid CSRF token (403)[32m 15[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mreturns 422 on invalid borrow request (below-min purpose), shows exact error, and preserves typed input[32m 18[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mreturns 422 on keyboard-row gibberish purpose (DEF-007) and preserves typed input[32m 17[2mms[22m[39m
+ [32m✓[39m tests/routes.test.js[2m > [22mHTTP routes and authorization[2m > [22mreturns 303 PRG redirect on valid borrow request[32m 16[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22maccepts a valid borrow request and returns normalized values[32m 5[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects an unknown or invalid category[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects missing or unknown equipment[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects purpose at min - 1 (4 chars)[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22maccepts purpose at exact min (5 chars)[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22maccepts purpose at exact max (300 chars)[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects purpose at max + 1 (301 chars)[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects empty string and spaces-only purpose[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mtrims surrounding whitespace and collapses repeated spaces[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22maccepts Spanish ñ and apostrophes such as O'Brien[32m 1[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mrejects repeated chars and keyboard-row mash (DEF-007) while allowing course codes[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mhandles missing body safely without throwing[32m 1[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mvalidates due date format, calendar validity, and past dates[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mvalidates quantity boundaries and rejects non-integers[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mcalculates multi-unit stock and status transitions accurately[32m 0[2mms[22m[39m
+ [32m✓[39m tests/validation.test.js[2m > [22mlib/validation unit tests[2m > [22mneutralizes CSV formula-injection prefixes and escapes quotes[32m 0[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m
+[2m   Start at [22m 20:20:50
+[2m   Duration [22m 4.29s[2m (tests 51%, import 47%, worker 2%)[22m
+
+[2m    Isolate [22m [33m2 workers spawned[39m[2m · ~267ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~267ms faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

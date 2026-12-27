@@ -11,13 +11,18 @@
   },
   "scripts": {
     "seed:admin": "node scripts/seed-admin.js",
-    "start": "node app.js",
-    "dev": "nodemon app.js",
+    "start": "node server.js",
+    "dev": "nodemon server.js",
     "create:user": "node scripts/create-user.js",
-    "test": "node scripts/run-tests.js"
+    "prep:demo": "node scripts/prep-demo.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:legacy": "node scripts/run-tests.js"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "bcrypt@6.0.0": true,
