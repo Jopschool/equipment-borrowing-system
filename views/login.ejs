@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,37 +13,58 @@
 </head>
 <body class="auth-body">
 
-  <div class="auth-card">
-    <div class="brand-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
-    <h1>Sign in</h1>
+  <button type="button" class="theme-toggle-btn auth-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode">
+    <i class="fa-solid fa-moon" data-theme-icon aria-hidden="true"></i>
+    <span data-theme-label>Dark</span>
+  </button>
+
+  <main class="auth-card" aria-labelledby="login-heading">
+    <div class="brand-icon" aria-hidden="true"><i class="fa-solid fa-boxes-stacked"></i></div>
+    <h1 id="login-heading">Sign in</h1>
     <p class="auth-sub">Welcome back. Log in to manage and borrow equipment.</p>
 
-    <% if (error) { %><p class="err alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation me-2"></i><%= error %></p><% } %>
+    <% if (locals.error) { %>
+      <div class="alert alert-danger d-flex align-items-center" role="alert" aria-live="assertive">
+        <i class="fa-solid fa-circle-exclamation me-2 flex-shrink-0" aria-hidden="true"></i>
+        <div><%= error %></div>
+      </div>
+    <% } %>
+    <% if (locals.success) { %>
+      <div class="alert alert-success d-flex align-items-center" role="alert" aria-live="polite">
+        <i class="fa-solid fa-circle-check me-2 flex-shrink-0" aria-hidden="true"></i>
+        <div><%= success %></div>
+      </div>
+    <% } %>
 
     <form method="post" action="/login" autocomplete="on">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
       <div class="mb-3">
-        <label class="form-label" for="username">Username</label>
+        <label class="form-label" for="username">Username or Email</label>
         <div class="input-group">
-          <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
-          <input class="form-control" id="username" name="username" required autofocus autocomplete="username" placeholder="Enter your username">
+          <span class="input-group-text" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
+          <input class="form-control" id="username" name="username" required autofocus autocomplete="username" placeholder="Enter your username or email">
         </div>
       </div>
 
       <div class="mb-4">
         <label class="form-label" for="password">Password</label>
         <div class="input-group">
-          <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+          <span class="input-group-text" aria-hidden="true"><i class="fa-solid fa-lock"></i></span>
           <input class="form-control" id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
         </div>
       </div>
 
       <button type="submit" class="btn btn-primary btn-lg w-100">
-        <i class="fa-solid fa-right-to-bracket me-2"></i>Log in
+        <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Log in
       </button>
     </form>
-  </div>
 
+    <div class="auth-footer">
+      New student borrower? <a href="/register">Create an account</a>
+    </div>
+  </main>
+
+  <script src="/js/main.js" defer></script>
 </body>
 </html>

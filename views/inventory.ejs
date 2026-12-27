@@ -1,72 +1,208 @@
 <%
   const norm = s => String(s || '').toLowerCase().trim();
   const statusClass = s => 'status-' + norm(s).replace(/[^a-z0-9]+/g, '-');
+  const hasFilters = Boolean(filters && (filters.q || filters.status || filters.category));
 %>
 
-  <div class="page-header">
+<div class="page-header">
+  <div>
+    <p class="eyebrow mb-2">CATALOG</p>
+    <h1 class="page-title mb-2">Inventory management</h1>
+    <p class="page-description mb-0"><%= totalCount %> item<%= totalCount === 1 ? '' : 's' %> in the system. Edit a row and press Save to update it.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="/dashboard"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Dashboard</a>
+</div>
+
+<!-- Add equipment -->
+<section class="card mb-4" aria-labelledby="add-equipment-heading">
+  <div class="card-body p-4">
+    <h2 class="h5 mb-3" id="add-equipment-heading"><i class="fa-solid fa-circle-plus text-primary me-2" aria-hidden="true"></i>Add equipment</h2>
+    <form class="add row g-3 align-items-end" method="post" action="/inventory">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-12 col-md-3">
+        <label class="form-label" for="add-name">Name</label>
+        <input class="form-control" id="add-name" name="name" placeholder="e.g., Dell Latitude 5440" required maxlength="100">
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label" for="add-description">Description</label>
+        <input class="form-control" id="add-description" name="description" placeholder="Optional details" maxlength="500">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="add-category">Category</label>
+        <select class="form-select" id="add-category" name="category">
+          <% categories.forEach(cat => { %>
+            <option value="<%= cat %>"><%= cat %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <label class="form-label" for="add-quantity">Qty</label>
+        <input class="form-control" id="add-quantity" name="quantity" type="number" min="1" max="10000" value="1" required>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="add-status">Status</label>
+        <select class="form-select" id="add-status" name="status">
+          <% statuses.forEach(s => { %><option value="<%= s %>"><%= s %></option><% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <button class="btn btn-primary w-100" type="submit" aria-label="Add equipment item"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Add</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Equipment table -->
+<section class="card table-card" aria-labelledby="inventory-table-heading">
+  <div class="card-header equipment-card-header">
     <div>
-      <h1>Inventory management</h1>
-      <p class="text-muted-2"><%= items.length %> item<%= items.length === 1 ? '' : 's' %> in the system. Edit a row and press Save to update it.</p>
+      <h2 class="section-title mb-1" id="inventory-table-heading">All equipment</h2>
+      <p class="section-description mb-0">Filter by keyword, category, or status to update stock and availability.</p>
     </div>
-    <a class="btn btn-outline-secondary" href="/dashboard"><i class="fa-solid fa-arrow-left me-2"></i>Dashboard</a>
+    <span class="item-count"><%= items.length %> <%= items.length === 1 ? 'item' : 'items' %><%= hasFilters ? ' matching' : '' %></span>
   </div>
 
-  <!-- Add equipment -->
-  <div class="card mb-4">
-    <div class="card-body p-4">
-      <h2 class="h5 mb-3"><i class="fa-solid fa-circle-plus text-primary me-2"></i>Add equipment</h2>
-      <form class="add row g-3 align-items-end" method="post" action="/inventory">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <div class="col-12 col-md-4">
-          <label class="form-label" for="add-name">Name</label>
-          <input class="form-control" id="add-name" name="name" placeholder="Name" required maxlength="100">
+  <div class="filter-bar">
+    <form class="row g-2 align-items-center" method="get" action="/inventory" role="search" aria-label="Filter inventory">
+      <div class="col-12 col-md-5">
+        <label class="visually-hidden" for="inv-search">Search inventory</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+          <input class="form-control" id="inv-search" name="q" type="search" value="<%= filters.q %>" placeholder="Search name, description, or category..." aria-label="Search inventory by name, description, or category">
         </div>
-        <div class="col-12 col-md-4">
-          <label class="form-label" for="add-description">Description</label>
-          <input class="form-control" id="add-description" name="description" placeholder="Description" maxlength="500">
-        </div>
-        <div class="col-6 col-md-2">
-          <label class="form-label" for="add-status">Status</label>
-          <select class="form-select" id="add-status" name="status"><% statuses.forEach(s => { %><option><%= s %></option><% }) %></select>
-        </div>
-        <div class="col-6 col-md-2">
-          <button class="btn btn-primary w-100"><i class="fa-solid fa-plus me-1"></i>Add</button>
-        </div>
-      </form>
-    </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="visually-hidden" for="inv-category">Filter by category</label>
+        <select class="form-select form-select-sm" id="inv-category" name="category" aria-label="Filter inventory by category">
+          <option value="">All categories</option>
+          <% categories.forEach(cat => { %>
+            <option value="<%= cat %>" <%= filters.category === cat ? 'selected' : '' %>><%= cat %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="visually-hidden" for="inv-status">Filter by status</label>
+        <select class="form-select form-select-sm" id="inv-status" name="status" aria-label="Filter inventory by status">
+          <option value="">All statuses</option>
+          <% allStatuses.forEach(s => { %>
+            <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button class="btn btn-primary btn-sm flex-grow-1" type="submit" aria-label="Apply inventory filters"><i class="fa-solid fa-filter me-1" aria-hidden="true"></i>Filter</button>
+        <% if (hasFilters) { %>
+          <a class="btn btn-outline-secondary btn-sm" href="/inventory" title="Clear filters" aria-label="Clear inventory filters"><i class="fa-solid fa-xmark" aria-hidden="true"></i></a>
+        <% } %>
+      </div>
+    </form>
   </div>
 
-  <!-- Equipment table -->
-  <div class="card table-card">
+  <% if (!items.length) { %>
+    <div class="empty-state">
+      <span class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-box-open"></i></span>
+      <h3><%= hasFilters ? 'No matching equipment' : 'No equipment in inventory yet' %></h3>
+      <p class="mb-0"><%= hasFilters ? 'Try clearing or adjusting your filters.' : 'Use the form above to add your first item.' %></p>
+      <% if (hasFilters) { %>
+        <a class="btn btn-outline-secondary btn-sm mt-3" href="/inventory">Clear filters</a>
+      <% } %>
+    </div>
+  <% } else { %>
     <div class="table-responsive">
-      <table class="table inventory-table align-middle">
-        <thead><tr><th>Name</th><th>Description</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <table class="table inventory-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Category</th>
+            <th scope="col">Description</th>
+            <th scope="col">Quantity</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
         <tbody>
-        <% items.forEach(i => { %>
-        <tr>
-          <td data-label="Name"><input class="form-control form-control-sm" form="u<%= i.id %>" name="name" value="<%= i.name %>" required maxlength="100"></td>
-          <td data-label="Description"><input class="form-control form-control-sm" form="u<%= i.id %>" name="description" value="<%= i.description %>" maxlength="500"></td>
-          <td data-label="Status">
-            <span class="status-badge <%= statusClass(i.status) %> mb-2"><%= i.status %></span>
-            <% if (i.status === 'borrowed') { %>
-              <select class="form-select form-select-sm" aria-label="Status managed by active borrowing request" disabled><option selected>borrowed (active loan)</option></select>
-            <% } else { %>
-              <select class="form-select form-select-sm" form="u<%= i.id %>" name="status"><% statuses.forEach(s => { %><option <%= s === i.status ? 'selected' : '' %>><%= s %></option><% }) %></select>
-            <% } %>
-          </td>
-          <td class="actions-cell text-md-end">
-            <div class="action-group">
-              <form id="u<%= i.id %>" method="post" action="/inventory/<%= i.id %>/update">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk me-1"></i>Save</button>
-              </form>
-              <% if (canDelete) { %><form method="post" action="/inventory/<%= i.id %>/delete" onsubmit="return confirm('Delete this item?')">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-danger btn-sm"><i class="fa-solid fa-trash-can me-1"></i>Delete</button>
-              </form><% } %>
-            </div>
-          </td>
-        </tr>
-        <% }) %>
+          <% items.forEach(i => { %>
+          <tr>
+            <td data-label="Name">
+              <input class="form-control form-control-sm" form="u<%= i.id %>" name="name" value="<%= i.name %>" required maxlength="100" aria-label="Name for <%= i.name %>">
+            </td>
+            <td data-label="Category">
+              <select class="form-select form-select-sm" form="u<%= i.id %>" name="category" aria-label="Category for <%= i.name %>">
+                <% categories.forEach(cat => { %>
+                  <option value="<%= cat %>" <%= cat === i.category ? 'selected' : '' %>><%= cat %></option>
+                <% }) %>
+              </select>
+            </td>
+            <td data-label="Description">
+              <input class="form-control form-control-sm" form="u<%= i.id %>" name="description" value="<%= i.description || '' %>" maxlength="500" aria-label="Description for <%= i.name %>">
+            </td>
+            <td data-label="Quantity">
+              <input class="form-control form-control-sm qty-input" form="u<%= i.id %>" name="quantity" type="number" min="<%= Math.max(1, i.borrowed_quantity) %>" max="10000" value="<%= i.quantity %>" required aria-label="Total quantity for <%= i.name %>">
+              <div class="stock-meta mt-1"><%= i.available_quantity %> avail · <%= i.borrowed_quantity %> loaned</div>
+            </td>
+            <td data-label="Status">
+              <span class="status-badge <%= statusClass(i.status) %> mb-2"><span class="status-dot"></span><%= i.status %></span>
+              <% if (i.borrowed_quantity > 0) { %>
+                <select class="form-select form-select-sm" aria-label="Status managed automatically while active loans exist" disabled>
+                  <option selected><%= i.status %> (active loan)</option>
+                </select>
+              <% } else { %>
+                <select class="form-select form-select-sm" form="u<%= i.id %>" name="status" aria-label="Status for <%= i.name %>">
+                  <% statuses.forEach(s => { %><option value="<%= s %>" <%= s === i.status ? 'selected' : '' %>><%= s %></option><% }) %>
+                </select>
+              <% } %>
+            </td>
+            <td class="actions-cell text-md-end">
+              <div class="action-group">
+                <form id="u<%= i.id %>" method="post" action="/inventory/<%= i.id %>/update">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn-primary btn-sm" type="submit" aria-label="Save changes for <%= i.name %>"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save</button>
+                </form>
+                <% if (canDelete) { %>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteEquipmentModal"
+                    data-delete-url="/inventory/<%= i.id %>/delete"
+                    data-item-name="<%= i.name %>"
+                    aria-label="Delete <%= i.name %>">
+                    <i class="fa-solid fa-trash-can me-1" aria-hidden="true"></i>Delete
+                  </button>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
         </tbody>
       </table>
     </div>
+  <% } %>
+</section>
+
+<% if (canDelete) { %>
+  <div class="modal fade" id="deleteEquipmentModal" tabindex="-1" aria-labelledby="deleteEquipmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div class="d-flex align-items-center gap-3">
+            <span class="modal-delete-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+            <h2 class="modal-title fs-5 mb-0" id="deleteEquipmentModalLabel">Confirm equipment deletion</h2>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close confirmation dialog"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">Are you sure you want to permanently delete <strong id="deleteItemName">this item</strong> from the inventory?</p>
+          <p class="text-muted-2 small mb-0">This action cannot be undone. Items with existing borrowing history cannot be deleted and should be set to <strong>retired</strong> instead.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <form id="deleteEquipmentForm" method="post" action="">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash-can me-1" aria-hidden="true"></i>Delete permanently</button>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
+<% } %>
