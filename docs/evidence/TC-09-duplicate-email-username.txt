@@ -1,0 +1,8 @@
+Test Case: TC-09 — Duplicate email & username registration
+Executed: 2026-12-27T06:40:21.474Z
+Sub-test A: email=B1@TEST.CAMPUS.EDU (case-insensitive collision with b1@test.campus.edu)
+  -> HTTP 409
+  -> UI Error: "An account with that email address already exists."
+Sub-test B: username=borrower1
+  -> HTTP 409
+  -> UI Error: "That username is already taken. Please choose another."

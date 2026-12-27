@@ -1,0 +1,7 @@
+Test Case: TC-02 — Valid multi-unit borrow request
+Executed: 2026-12-27T06:40:21.474Z
+Actor: borrower1 (role: borrower)
+POST /request-borrow/1 (quantity=2, due_date=2027-01-06, purpose="CS301 capstone presentation")
+  -> HTTP 302
+  -> Location: /dashboard?success=Borrowing%20request%20for%202x%20%22Epson%20EB-X51%20Projector%22%20submitted%20for%20approval.
+  -> Message: "Borrowing request for 2x "Epson EB-X51 Projector" submitted for approval."

@@ -1,0 +1,8 @@
+Test Case: TC-18 — Accessibility, Dark/Light mode & responsiveness
+Executed: 2026-12-27T06:40:21.474Z
+Landmarks: {"hasNav":true,"hasMain":true,"hasSkipLink":true,"hasHeader":true,"hasFooter":true,"tableResponsiveCount":1}
+Light mode colors: {"bodyBg":"rgb(248, 250, 252)","bodyColor":"rgb(51, 65, 85)","titleColor":"rgb(22, 35, 59)","cardBg":"rgb(255, 255, 255)"} | body ratio: 9.90:1 | title ratio: 15.00:1
+Dark mode persisted after reload: {"themeAttr":"dark","storedTheme":"dark","bodyBg":"rgb(11, 18, 32)","bodyColor":"rgb(226, 232, 240)","titleColor":"rgb(248, 250, 252)","togglePressed":"true"} | body ratio: 15.19:1 | title ratio: 17.89:1
+Keyboard Tab focus: {"tag":"A","text":"Equipment Borrowing","outline":"2px solid rgb(143, 176, 255)","outlineStyle":"solid","outlineWidth":"2px"}
+Delete modal Escape key: openBefore=true, openAfter=false
+Mobile 390x844 overflow check: {"docScrollWidth":390,"viewportWidth":390,"noPageOverflow":true,"tableWrapperOverflowX":"auto","bootstrapLoaded":true}

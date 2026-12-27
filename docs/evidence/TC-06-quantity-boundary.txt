@@ -1,0 +1,6 @@
+Test Case: TC-06 — Equipment quantity boundary (0, 3 of 2, 2 of 2)
+Executed: 2026-12-27T06:40:21.474Z
+Target Equipment: "Epson EB-X51 Projector" (id=1, stock=2)
+qty=0 -> HTTP 302 | Location: /dashboard?error=Requested%20quantity%20must%20be%20at%20least%201. | Message: "Requested quantity must be at least 1."
+qty=3 (max+1) -> HTTP 302 | Location: /dashboard?error=Requested%20quantity%20exceeds%20available%20stock.%20Only%202%20units%20are%20available%20for%20%22Epson%20EB-X51%20Projector%22. | Message: "Requested quantity exceeds available stock. Only 2 units are available for "Epson EB-X51 Projector"."
+qty=2 (exact max) -> HTTP 302 | Location: /dashboard?success=Borrowing%20request%20for%202x%20%22Epson%20EB-X51%20Projector%22%20submitted%20for%20approval. | Message: "Borrowing request for 2x "Epson EB-X51 Projector" submitted for approval."

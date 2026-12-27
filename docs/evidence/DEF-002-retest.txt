@@ -1,0 +1,7 @@
+Defect: DEF-002 — CSP script-src permitted 'unsafe-inline' & inline onsubmit handler
+Retest Commit: d6f4903
+Executed: 2026-12-27T06:40:21.474Z
+Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; script-src 'self' https://cdn.jsdelivr.net
+Contains inline onsubmit=: false
+Uses #deleteEquipmentModal: true
+Result: PASS

@@ -1,0 +1,6 @@
+Test Case: TC-13 — Privilege escalation attempt (role=admin on POST /register)
+Executed: 2026-12-27T06:40:21.474Z
+POST /register with injected field role="admin"
+  -> HTTP 302 | Location: /dashboard?success=Welcome!%20Your%20borrower%20account%20has%20been%20created.
+  -> Stored DB users.role: "borrower" (must be "borrower")
+  -> Subsequent GET /inventory as esc_borrower -> HTTP 403
