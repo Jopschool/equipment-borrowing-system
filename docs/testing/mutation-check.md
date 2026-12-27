@@ -5,7 +5,7 @@
 > **Test Runner:** Vitest v5.1.2 (`npx vitest run --reporter=verbose`)  
 > **Baseline Green Run:** 27/27 passed across 2 test files (`tests/validation.test.js`, `tests/routes.test.js`)
 
-> **Note on restoration & screenshots:** Because the new/updated files from this branch (`lib/validation.js`, `routes/requests.js`) were not yet committed prior to running the mutation check, exact pre-mutation byte snapshots were restored immediately inside a `finally` block and verified via SHA-256 hash equality. `middleware/auth.js` was verified unmodified via `git diff middleware/auth.js`. Raw failing Vitest output is captured verbatim below; **manual terminal PNG screenshots are recommended if required by the course rubric.**
+> **Note on restoration & screenshots:** All three mutations were restored immediately inside a `finally` block from exact pre-mutation byte snapshots and verified via SHA-256 hash equality; `git diff lib/ routes/ middleware/` is empty and `npx vitest run` passes 27/27. ANSI-colored failing Vitest terminal screenshots are embedded below (`../evidence/mutation-M1.png`, `../evidence/mutation-M2.png`, `../evidence/mutation-M3.png`).
 
 ---
 
@@ -52,6 +52,8 @@ Test Files  2 failed (2)
      Tests  4 failed | 23 passed (27)
 ```
 
+![M1 Mutation Red Output](../evidence/mutation-M1.png)
+
 ---
 
 ## M2 — Ownership Query Break (`routes/requests.js`)
@@ -81,6 +83,8 @@ AssertionError: expected 200 to be 404 // Object.is equality
 Test Files  1 failed | 1 passed (2)
      Tests  1 failed | 26 passed (27)
 ```
+
+![M2 Mutation Red Output](../evidence/mutation-M2.png)
 
 ---
 
@@ -135,6 +139,8 @@ AssertionError: expected 200 to be 403 // Object.is equality
 Test Files  1 failed | 1 passed (2)
      Tests  1 failed | 26 passed (27)
 ```
+
+![M3 Mutation Red Output](../evidence/mutation-M3.png)
 
 ---
 
