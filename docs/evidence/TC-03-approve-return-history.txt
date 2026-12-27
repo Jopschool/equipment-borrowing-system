@@ -1,0 +1,13 @@
+Test Case: TC-03 — Approve -> stock 0 (borrowed) -> return -> available + /history
+Executed: 2026-12-27T06:40:21.474Z
+Actor: custodian1 (role: custodian)
+POST /requests/1/approve -> HTTP 302
+  -> Location: /admin/requests?success=Approved%202x%20%22Epson%20EB-X51%20Projector%22%20(0%20remaining%20in%20stock).
+  -> Message: "Approved 2x "Epson EB-X51 Projector" (0 remaining in stock)."
+  -> DB equipment.status after approve: "borrowed"
+POST /requests/1/return -> HTTP 302
+  -> Location: /admin/requests?success=Marked%202x%20%22Epson%20EB-X51%20Projector%22%20as%20returned%20(2%20available%20in%20stock).
+  -> Message: "Marked 2x "Epson EB-X51 Projector" as returned (2 available in stock)."
+  -> DB equipment.status after return: "available"
+  -> DB request status="returned", returned_at="2026-12-27 06:40:33"
+GET /history -> HTTP 200 | contains "Epson EB-X51 Projector": true

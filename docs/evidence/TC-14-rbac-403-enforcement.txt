@@ -1,0 +1,7 @@
+Test Case: TC-14 — Borrower RBAC enforcement (403)
+Executed: 2026-12-27T06:40:21.474Z
+Actor: borrower1 (role: borrower)
+GET /inventory -> HTTP 403 | styled 403 page: true | message: "You do not have permission to access this page."
+GET /history/export -> HTTP 403 | styled 403 page: true
+GET /admin/requests -> HTTP 403
+GET /history -> HTTP 403

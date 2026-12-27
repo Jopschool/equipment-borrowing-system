@@ -1,0 +1,6 @@
+Defect: DEF-003 — Unvalidated/empty purpose and missing multi-unit stock enforcement
+Retest Commit: d6f4903
+Executed: 2026-12-27T06:40:21.474Z
+Empty purpose -> HTTP 302 | Message: "Purpose of borrowing is required."
+Over-stock (9 of 2) -> HTTP 302 | Message: "Requested quantity exceeds available stock. Only 2 units are available for "Lab Tripod Stand"."
+Result: PASS

@@ -1,0 +1,9 @@
+Test Case: TC-01 — Borrower self-registration
+Executed: 2026-12-27T06:40:21.474Z
+GET /register -> HTTP 200
+POST /register (username=borrower1, email=b1@test.campus.edu, password=[11 chars])
+  -> HTTP 302
+  -> Location: /dashboard?success=Welcome!%20Your%20borrower%20account%20has%20been%20created.
+  -> Decoded message: "Welcome! Your borrower account has been created."
+  -> DB row: id=3, username=borrower1, email=b1@test.campus.edu, role=borrower, hash_prefix=$2b$12$
+  -> Session cookie issued: true
