@@ -177,15 +177,24 @@ Quality & verification artifacts:
 
 ## 10. Known Issues
 
-All deferred defects from Lab 1.1 triage and the defect log are disclosed honestly below:
+All deferred, unfixed, and environment-limited items are listed below in plain language with the reason they were not changed in Round 2. This list matches [docs/round2/critique-to-change.md](docs/round2/critique-to-change.md) and [docs/testing/triage.md](docs/testing/triage.md).
 
-- **`H-03` (Major / P3 — Deferred):** Empty month-end report edge case can fail when zero transactions exist in the selected period. *Workaround:* ensure at least one transaction exists or filter to an active period.
-- **`H-09` (Major / P3 — Deferred):** Unpaginated list views may degrade (~9s load time) once tables exceed 500+ records. *Planned fix:* add SQLite indexing and server-side pagination.
-- **`H-15` (Minor / P4 — Deferred):** Bulk importing more than 1,000 equipment rows in a single batch is not currently supported. *Planned fix:* scheduled for a future release.
-- **`DEF-005` (Minor / P4 — Deferred):** Single-node SQLite storage limits horizontal multi-instance scaling behind a load balancer. *Planned fix:* migrate to PostgreSQL when scaling beyond a single department node.
-- **`DEF-006` (Minor / P4 — Deferred):** No automated outbound email or SMS reminders for overdue loans; overdue status is currently displayed only inside the web UI dashboard and active loans table.
+### Deferred Defects & Feature Limits
+- **Empty month-end report edge case (`H-03` — Major / P3, Deferred):** Running a month-end report when zero transactions exist in the selected period can fail. *Reason:* Narrow admin-only edge case (estimated 3.00 h) deferred past the 16-hour Lab 1.1 fix window. *Workaround:* Ensure at least one transaction exists or filter to an active period.
+- **Slow list views past 500+ records (`H-09` — Major / P3, Deferred):** Tables are not paginated and may slow down (~9s load time) once a dataset exceeds 500+ records. *Reason:* Estimated 4.00 h refactor (indexing + server-side pagination) deferred because the single-department pilot stays well under 500 rows.
+- **No bulk import above 1,000 rows (`H-15` — Minor / P4, Deferred):** Importing more than 1,000 equipment rows in a single batch is not supported. *Reason:* Estimated 5.00 h feature outside the current semester showcase scope.
+- **Single-server SQLite storage (`DEF-005` — Minor / P4, Deferred):** SQLite stores data and sessions in one local file, so multiple server instances cannot safely share it behind a load balancer. *Reason:* WAL mode handles single-department usage reliably; migrating to PostgreSQL is planned only if multi-server scaling is needed.
+- **No automatic email or SMS overdue reminders (`DEF-006` — Minor / P4, Deferred):** Overdue loans are clearly flagged inside the web UI dashboard and active loans table, but no emails or texts are sent automatically. *Reason:* Requires external SMTP/SMS credentials and a background job scheduler outside Round 2 scope.
+- **No password-reset or admin user-management web UI (Deferred):** Creating `admin`/`custodian` accounts and resetting passwords require the CLI scripts (`scripts/seed-admin.js`, `scripts/create-user.js`). *Reason:* Deferred to keep Round 2 focused on the core borrowing workflow and avoid adding unverified account-recovery surface before code freeze.
+- **One active request per user per equipment item (By design):** Borrowers cannot open two separate pending/active requests for the same equipment item at the same time (enforced by `idx_requests_active_user_equipment`). *Reason:* Prevents duplicate submissions; borrowers specify the total quantity needed in one request.
 
-*(Resolved defect note: `DEF-007` — keyboard-mash purpose `"asdfgh"` — was fixed in `lib/validation.js` via PR #9 and retested as `Pass (retest)`.)*
+### Hosting, Dependencies & Verification Caveats
+- **Render Free-tier temporary disk & cold starts:** The live site runs on Render Free tier, which sleeps after ~15 minutes of inactivity (~50 s wake-up delay) and resets its local SQLite file (`./data/equipment.db` and `sessions`) on redeploys or rebuilds. *Reason:* Persistent storage requires upgrading to a paid Render Persistent Disk; the start command re-seeds the admin account on boot.
+- **Unused `better-sqlite3-session-store` package (`GPL-3.0-only`):** Still listed in `package.json` even though runtime sessions now use our own `lib/sqliteSessionStore.js` (PR #10). *Reason:* Removal deferred during code freeze to avoid unscheduled lockfile changes.
+- **Two moderate dev-only `npm audit` warnings (`nodemon` → `minimatch`):** Production dependencies have `0` high or critical advisories (`npm audit --audit-level=high` exits `0`). *Reason:* Clearing the 2 moderate warnings requires a breaking downgrade (`npm audit fix --force` to `nodemon@3.1.11`), and `nodemon` is excluded under `npm ci --omit=dev`.
+- **Verification & rotation reminders:** Older local clones/branches may still hold pre-rewrite history containing `.env` (already scrubbed from `origin/main`), so any secrets ever seen in GC screenshots or old commits must be rotated locally and on Render. Clean-clone metadata/signatures (`docs/deployment/clean-clone-test.md`), live browser smoke screenshots (`docs/deployment/smoke-test.md` rows 5–6), and unrecorded UAT timing/observation fields (`docs/round2/uat.md`) remain transparently flagged as pending.
+
+*(Resolved defect note: `DEF-007` — keyboard-mash purpose `"asdfgh"` — was fixed in `lib/validation.js` via [PR #9](https://github.com/Jopschool/equipment-borrowing-system/pull/9) (`d88e8d5`) and retested as `Pass (retest)`.)*
 
 ---
 
