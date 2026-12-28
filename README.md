@@ -16,8 +16,8 @@ The Equipment Borrowing System replaces paper logbooks and ad-hoc spreadsheets w
 
 ## 2. Live URL
 
-- **Production HTTPS URL:** `<LIVE_HTTPS_URL>` *(to be populated after deployment; see [docs/deployment/deployment-record.md](docs/deployment/deployment-record.md) and [docs/deployment/smoke-test.md](docs/deployment/smoke-test.md))*
-- **Health Check Endpoint:** `<LIVE_HTTPS_URL>/health` (returns HTTP `200` with `{"status":"ok"}`)
+- **Production HTTPS URL:** https://equipment-borrowing-system-nb7a.onrender.com *(deployed on Render Free, Singapore region; see [docs/deployment/deployment-record.md](docs/deployment/deployment-record.md) and [docs/deployment/smoke-test.md](docs/deployment/smoke-test.md))*
+- **Health Check Endpoint:** https://equipment-borrowing-system-nb7a.onrender.com/health (returns HTTP `200` with `{"status":"ok"}`)
 
 ---
 
@@ -161,13 +161,13 @@ Quality & verification artifacts:
 
 ## 9. Deployment
 
-- **Host:** `<HOST_PROVIDER>` (e.g., Render / Railway / Fly.io with a single Node.js web service and attached persistent disk mounted at `<DISK_MOUNT_PATH>`).
-- **Build command:** `npm ci --omit=dev`
-- **Start command:** `npm start` (runs `node server.js`, reads `process.env.PORT || 3000`)
-- **Required env vars on host:** `NODE_ENV=production`, `SESSION_SECRET` (generated fresh, 48 bytes hex), `DB_PATH` (on persistent disk, e.g. `/var/data/equipment.db`).
+- **Host:** Render Free tier (Singapore region), single Node.js web service (`https://equipment-borrowing-system-nb7a.onrender.com`). *(Note: Render Free spins down after ~15 minutes of inactivity and uses an ephemeral filesystem across redeploys; attach a Render Persistent Disk and set `DB_PATH` inside it for permanent production data.)*
+- **Build command:** `npm install` *(local/prod-only alternative: `npm ci --omit=dev`)*
+- **Start command:** `node scripts/seed-admin.js && npm start` *(re-seeds admin cleanly on fresh ephemeral disks; switch to `npm start` once attached to a persistent disk so restarts do not fail on duplicate username)*
+- **Required env vars on host:** `NODE_ENV=production`, `SESSION_SECRET` (generated fresh on Render), `ADMIN_USERNAME=admin`, `ADMIN_PASSWORD` (strong rotated password stored only in Render env vars).
 - **Applying schema changes:** Schema migrations in `config/database.js` (`runMigrations()`) and `lib/sqliteSessionStore.js` are idempotent and run automatically on server boot. Back up the SQLite DB before deploying any schema update.
 - **Reading logs:** View live stdout/stderr in the host dashboard **Logs** tab (or CLI equivalent such as `fly logs` / platform log stream). Startup logs print `Server listening on port <PORT>`; runtime errors print stack traces only to server stderr (never to end users).
-- **Rolling back:** Revert to the previous known-good release/deploy inside the host dashboard (or `git revert <bad-commit>` and redeploy), then re-verify `GET <LIVE_HTTPS_URL>/health` returns `200 {"status":"ok"}`. If a schema change altered data, restore the pre-deploy SQLite backup file.
+- **Rolling back:** Revert to the previous known-good release/deploy inside the host dashboard (or `git revert <bad-commit>` and redeploy), then re-verify `GET https://equipment-borrowing-system-nb7a.onrender.com/health` returns `200 {"status":"ok"}`. If a schema change altered data, restore the pre-deploy SQLite backup file.
 - **Deployment records & checklists:**
   - [docs/deployment/deployment-record.md](docs/deployment/deployment-record.md)
   - [docs/deployment/smoke-test.md](docs/deployment/smoke-test.md)

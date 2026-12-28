@@ -6,7 +6,7 @@ This guide walks you through every common task in the Equipment Borrowing System
 
 ## Before You Begin
 
-- Open `<LIVE_HTTPS_URL>` in a current desktop or mobile browser.
+- Open https://equipment-borrowing-system-nb7a.onrender.com in a current desktop or mobile browser. *(On Render Free, allow up to ~50 seconds on the first request if the server was idle for 15+ minutes.)*
 - **Dark / Light theme:** Click the theme toggle button in the top-right corner of the navigation bar (or the top-right corner on the sign-in and registration screens) to switch between light and dark mode. Your choice is saved automatically in your browser.
 - **Keyboard navigation:** Press `Tab` to move between links, inputs, and buttons. Press `Enter` to submit a form and `Escape` to close a confirmation dialog.
 

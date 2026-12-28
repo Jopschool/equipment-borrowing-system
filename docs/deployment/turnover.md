@@ -9,7 +9,7 @@ This guide gives the next maintainer everything needed to operate, secure, debug
 | Role / Service | Where It Lives | How Access Is Managed | Recovery / Notes |
 | --- | --- | --- | --- |
 | **GitHub Repository** | `https://github.com/<ORG>/equipment-borrowing-system` | Repository owner adds maintainers as collaborators | Transfer ownership / branch protection in **Settings → Collaborators & teams**. |
-| **Hosting Platform** | `<HOST_PROVIDER>` (`<LIVE_HTTPS_URL>`) | Team / service project dashboard | Invite next maintainer to the project team; remove departing members after handover. |
+| **Hosting Platform** | Render Free Tier, Singapore region (https://equipment-borrowing-system-nb7a.onrender.com) | Team / service project dashboard | Invite next maintainer to the project team; remove departing members after handover. |
 | **App Administrator (`admin`)** | SQLite `users` table (`role = 'admin'`) | Seeded via `npm run seed:admin` or `npm run create:user` using env vars | Share initial credentials via a password manager only—never via Git or chat. |
 | **App Custodian (`custodian`)** | SQLite `users` table (`role = 'custodian'`) | Created via `NEW_ROLE=custodian npm run create:user` | Can manage inventory, approve/reject/return loans, and export history CSV. |
 | **Student Borrower (`borrower`)** | SQLite `users` table (`role = 'borrower'`) | Self-service via `GET/POST /register` (hardcoded server-side role) | No CLI action required for normal student onboarding. |
@@ -36,18 +36,18 @@ All secret values live **only** in the host's environment-variable settings (or 
 
 Follow these checks in order before making code changes:
 
-1. **Check health endpoint:** Run `curl -i <LIVE_HTTPS_URL>/health`.
+1. **Check health endpoint:** Run `curl -i https://equipment-borrowing-system-nb7a.onrender.com/health`.
    - `200 {"status":"ok"}` → Process is alive; jump to Step 4.
-   - Timeout / `502` / `503` → Process crashed or failed to start; go to Step 2.
-2. **Read live host logs:** Check the **Logs** tab on `<HOST_PROVIDER>` for startup failures:
+   - Timeout / `502` / `503` → Process crashed or is waking from Render Free's 15-min inactivity spin-down (~50s); wait and retry once before Step 2.
+2. **Read live host logs:** Check the **Logs** tab on Render for startup failures:
    - `SESSION_SECRET must be set (32+ chars)` → Missing/short `SESSION_SECRET` env var.
    - `EACCES` / `SQLITE_CANTOPEN` → Persistent disk not mounted or `DB_PATH` directory lacks write permission.
-   - `Error: Cannot find module ...` → Build command missed `npm ci --omit=dev`.
-3. **Verify environment variables & disk mount:** Confirm `NODE_ENV=production`, `SESSION_SECRET` (length ≥ 32), `DB_PATH` pointing inside the mounted persistent volume, and `PORT` left to the host (or matching the host router).
-4. **Check cookies / login loops:** Inspect `GET <LIVE_HTTPS_URL>/login` response headers. Ensure `X-Forwarded-Proto: https` reaches Express (`app.set('trust proxy', 1)` runs when `NODE_ENV === 'production'`) and `Set-Cookie` contains `HttpOnly; Secure; SameSite=Lax`.
+   - `Error: Cannot find module ...` → Build command missed `npm ci --omit=dev` or `npm install`.
+3. **Verify environment variables & disk mount:** Confirm `NODE_ENV=production`, `SESSION_SECRET` (length ≥ 32), `DB_PATH` pointing inside the mounted persistent volume (or note that Render Free uses an ephemeral disk), and `PORT` left to the host.
+4. **Check cookies / login loops:** Inspect `GET https://equipment-borrowing-system-nb7a.onrender.com/login` response headers. Ensure `X-Forwarded-Proto: https` reaches Express (`app.set('trust proxy', 1)` runs when `NODE_ENV === 'production'`) and `Set-Cookie` contains `HttpOnly; Secure; SameSite=Lax`.
 5. **Check sessions table:** If logins do not survive restarts, confirm `DB_PATH` is on persistent storage (not ephemeral container disk) and run `SELECT COUNT(*) FROM sessions;` against the DB file.
 6. **Check rate limits / CSRF:** Repeated failed logins trigger HTTP `429` for 15 minutes (`express-rate-limit`). Stale open tabs trigger HTTP `403` CSRF errors—reload the page and retry.
-7. **Roll back if a recent deploy introduced a regression:** Re-deploy `<PREVIOUS_GOOD_DEPLOY_ID_OR_SHA>` from the host dashboard and re-verify `GET <LIVE_HTTPS_URL>/health`.
+7. **Roll back if a recent deploy introduced a regression:** Re-deploy `<PREVIOUS_GOOD_DEPLOY_ID_OR_SHA>` from the Render dashboard and re-verify `GET https://equipment-borrowing-system-nb7a.onrender.com/health`.
 
 ---
 
@@ -84,5 +84,5 @@ Full defect history and triage rationale:
 ## 6. Next 3 Steps
 
 1. **Scrub commit `5382fb5` `.env` from Git history:** Coordinate with the team to run `git filter-repo --invert-paths --path .env` (exact commands in [audit.txt](audit.txt)) and rotate compromised secrets. *(Non-breaking `npm audit fix` for `body-parser` and `semver` is already applied; `npm audit --audit-level=high` exits `0`.)*
-2. **Deploy live HTTPS service & complete Lab 16 records:** Deploy `main` with a persistent disk for `DB_PATH`, then fill in [deployment-record.md](deployment-record.md), [smoke-test.md](smoke-test.md), and [clean-clone-test.md](clean-clone-test.md) and replace `<LIVE_HTTPS_URL>` placeholders.
+2. **Finish interactive Lab 16 records:** Live HTTPS smoke checks are recorded in [smoke-test.md](smoke-test.md) and [deployment-record.md](deployment-record.md). Next, capture interactive browser screenshots (rows 5–6), complete teammate sign-off in [clean-clone-test.md](clean-clone-test.md), and consider upgrading to a persistent disk so SQLite survives redeploys.
 3. **Plan post-showcase improvements:** Remove the unused `better-sqlite3-session-store` (`GPL-3.0-only`) dependency, add server-side pagination + indexing for `500+` rows (`H-09`), fix the empty month-end report edge case (`H-03`), and consider PostgreSQL + SMTP overdue reminders (`DEF-005`, `DEF-006`).
