@@ -10,7 +10,7 @@
 
 | ID | Title | Severity | Priority | Status | Assigned |
 | --- | --- | --- | --- | --- | --- |
-| DEF-007 | `validatePurpose()` accepts distinct-character keyboard mash (`"asdfgh"`) | Minor | P3 | Open (Deferred) | J. P. Elevado |
+| DEF-007 | `validatePurpose()` accepts distinct-character keyboard mash (`"asdfgh"`) | Minor | P3 | Fixed | J. P. Elevado |
 | DEF-006 | No automated email/SMS overdue notifications for borrowers | Minor | P4 | Deferred | R. Aguirre |
 | DEF-005 | SQLite single-file concurrency limits horizontal multi-server scaling | Minor | P4 | Deferred | R. Aguirre |
 | DEF-004 | Students could not self-register and equipment lacked categories/search filters | Major | P2 | Fixed | M. F. Awa |
@@ -178,5 +178,5 @@
 - **Traces to:** `FR-05` (Borrow request purpose validation)
 - **Evidence:** [TC-11-gibberish-purpose.txt](../evidence/TC-11-gibberish-purpose.txt)
 - **Assigned:** J. P. Elevado (Backend/Security)
-- **Status:** Open (Deferred for Lab 1.2 validation tightening)
-- **Retest:** Pending fix in Lab 1.2 — add a vowel/keyboard-row/bigram heuristic to `validatePurpose()` without blocking legitimate course codes or acronyms (e.g., `"CS301 demo"`).
+- **Status:** Fixed
+- **Retest:** Pass (retest) — fixed in `lib/validation.js` via PR #9 (`hasKeyboardRowMash()` keyboard-row check; merge commit `a63d431`). Verified by Vitest unit and route tests (`tests/validation.test.js`, `tests/routes.test.js`, logged in `docs/testing/test-run.txt`), rejecting `"asdfgh"` and similar keyboard-mash strings while preserving legitimate course codes (e.g., `"CS301 demo"`).

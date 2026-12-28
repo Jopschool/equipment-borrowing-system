@@ -1,193 +1,218 @@
 # Equipment Borrowing System
 
-A full-stack Node.js, Express, EJS, and SQLite web application designed for academic institutions to catalog laboratory and campus equipment, manage multi-unit stock, process student borrowing requests, track overdue loans, and export audit histories.
+A full-stack web application for academic departments to catalog campus/laboratory equipment, track multi-unit stock, process borrowing requests, monitor overdue loans, and export borrowing audit histories.
 
 ---
 
-## Table of Contents
+## 1. What the System Does & Who Uses It
 
-- [Tech Stack](#tech-stack)
-- [Round 1 vs. Round 2 Changelog (Before vs. After)](#round-1-vs-round-2-changelog-before-vs-after)
-- [Project Structure](#project-structure)
-- [Local Setup & Running](#local-setup--running)
-- [Deployment Guide](#deployment-guide)
-- [Automated Test Suite (`npm test`)](#automated-test-suite-npm-test)
-- [Security Architecture](#security-architecture)
-- [Known Limitations](#known-limitations)
-- [Proposed Future Improvements](#proposed-future-improvements)
-- [User Documentation](#user-documentation)
+The Equipment Borrowing System replaces paper logbooks and ad-hoc spreadsheets with a single role-based web portal where:
+
+- **Student Borrowers (`borrower`)** self-register, browse/search/filter available equipment, submit multi-unit borrowing requests with due dates and purposes, inspect their own request details, and track approval/return/overdue statuses.
+- **Custodians (`custodian`)** manage inventory entries (add, edit, retire), approve or reject pending requests, record returns (automatically restoring stock), filter borrowing history, and export sanitized CSV audit reports.
+- **Administrators (`admin`)** perform every custodian task plus permanently deleting unused equipment items (via an accessible confirmation modal) and managing privileged accounts using CLI scripts.
 
 ---
 
-## Tech Stack
+## 2. Live URL
+
+- **Production HTTPS URL:** `<LIVE_HTTPS_URL>` *(to be populated after deployment; see [docs/deployment/deployment-record.md](docs/deployment/deployment-record.md) and [docs/deployment/smoke-test.md](docs/deployment/smoke-test.md))*
+- **Health Check Endpoint:** `<LIVE_HTTPS_URL>/health` (returns HTTP `200` with `{"status":"ok"}`)
+
+---
+
+## 3. Technology
 
 | Layer | Technology |
 | --- | --- |
-| Runtime | Node.js (v18+ recommended; uses native `fetch` in test runner) |
+| Runtime | Node.js `>=20.0.0` (enforced via `package.json` `engines`) |
 | Web Framework | Express 5 (`express`) |
-| Templating & UI | EJS (`ejs`), Bootstrap 5.3, Font Awesome 6.5, custom Light/Dark CSS variables |
-| Database | SQLite via `better-sqlite3` (WAL mode, foreign keys enforced) |
-| Sessions | `express-session` + `better-sqlite3-session-store` |
-| Security | `bcrypt` (cost 12), `express-rate-limit`, custom synchronizer-token CSRF, strict CSP headers |
+| Templating & UI | EJS (`ejs`), Bootstrap 5.3, Font Awesome 6.5, Light/Dark CSS variables |
+| Database | SQLite 3 via `better-sqlite3` (WAL mode, foreign keys enforced) |
+| Sessions | `express-session` + custom `lib/sqliteSessionStore.js` (SQLite `sessions` table in dev/prod; `MemoryStore` in `NODE_ENV=test`) |
+| Security | `bcrypt` (cost 12), `express-rate-limit`, custom synchronizer-token CSRF, strict CSP headers (`script-src 'self' https://cdn.jsdelivr.net`) |
+| Automated Testing | Vitest 5 (`vitest`) + Supertest 7 (`supertest`) |
 
 ---
 
-## Round 1 vs. Round 2 Changelog (Before vs. After)
+## 4. Clean-Clone Setup
 
-| Area | Round 1 (Before) | Round 2 (After) |
-| --- | --- | --- |
-| **Git & Secrets Hygiene** | `.env` and `node_modules/` were tracked in Git; `.env.example` omitted seed variables. | `.env` and `node_modules/` untracked via `git rm --cached`; `.gitignore` ignores `.env*`, `node_modules/`, `data/`, `*.db*`; `.env.example` documents all variables with placeholders. |
-| **Database Schema & Migrations** | Equipment had only `name`, `description`, `status` (single-unit only). Requests lacked `purpose` and `quantity`. Users lacked `email`. | Idempotent startup auto-migrations (`PRAGMA table_info` + `ALTER TABLE`) add `equipment.category`, `equipment.quantity`, `requests.purpose`, `requests.quantity`, and `users.email` cleanly without resetting existing DBs. |
-| **Multi-Unit Stock Math** | Approving a request locked the whole item to `borrowed`; returning assumed `status = 'borrowed'`. | Tracks `available_quantity = total - active approved loans`. Items stay `available` while stock > 0, automatically switch to `borrowed` at 0, and flip back to `available` on return. Overdue counts cover partial multi-unit loans. |
-| **Search & Filtering** | Flat unfiltered lists on Dashboard, Inventory, and History. | Server-side Search (`q`), Category (`category`), and Status (`status`) filters with escaped `LIKE` queries and clear-filter controls on `/dashboard`, `/inventory`, and `/history`. |
-| **Borrow Request Validation** | Checked only due date format and status. | Enforces valid non-past due dates, positive quantity within available stock, and meaningful borrowing purpose (`>= 5` letters, rejecting numbers/symbols-only and repeated-character gibberish), displaying Bootstrap alert feedback. |
-| **User Onboarding** | Accounts could only be created via CLI scripts. | Added rate-limited, CSRF-protected `GET/POST /register` for student borrowers (hardcoded `'borrower'` role server-side, bcrypt hashing, 8+ char password, duplicate email/username checks, login by username or email). |
-| **Error Pages** | Raw plain-text `403 Forbidden` and `404 Not Found` strings. | Styled Bootstrap 5 `views/403.ejs` and `views/404.ejs` rendered inside `views/layout.ejs` (while preserving JSON responses for XHR/API requests). |
-| **CSV Reporting** | No export capability. | Added RBAC-protected `GET /history/export` exporting filtered records as `equipment-borrowing-history.csv` with CSV quoting and spreadsheet formula neutralization (`=`, `+`, `-`, `@`). |
-| **UI/UX, Accessibility & CSP** | Light mode only; inline `<script>` in `layout.ejs` and inline `onsubmit="return confirm(...)"` for deletes. | Dark/Light mode toggle persisted in `localStorage` via CSS variables & `data-bs-theme`; zero inline scripts/handlers (`public/js/main.js` + strict `script-src` CSP); Bootstrap 5 delete confirmation modal; skip link, landmarks, `aria-label`s, `:focus-visible` rings, responsive tables. |
-| **Automated Verification** | Manual testing only. | Live end-to-end HTTP test suite (`npm test` via `scripts/run-tests.js`) running against an isolated temporary SQLite database. |
-
----
-
-## Project Structure
-
-```text
-equipment-borrowing-system/
-├── app.js                  # Express app setup, security/CSP headers, sessions, dashboard & 404/500 handlers
-├── config/
-│   └── database.js         # SQLite connection (WAL), schema, auto-migrations, auth & query helpers
-├── middleware/
-│   ├── auth.js             # requireLogin, requireRole, requireInventoryAccess, loginUser, logoutUser
-│   └── csrf.js             # Synchronizer-token CSRF protection
-├── routes/
-│   ├── auth.js             # /login, /register, /logout with rate limiting
-│   ├── inventory.js        # /inventory CRUD (admin & custodian; delete is admin-only)
-│   └── requests.js         # /request-borrow, /admin/requests, approve/reject/return, /history & /history/export
-├── public/
-│   ├── css/style.css       # Light/Dark theme CSS variables, accessible focus states, responsive styles
-│   └── js/main.js          # External client JS (theme toggle, active nav highlight, delete modal)
-├── views/                  # EJS templates (layout, login, register, dashboard, inventory, requests, history, 403, 404)
-├── scripts/
-│   ├── seed-admin.js       # CLI helper to seed an initial admin account
-│   ├── create-user.js      # CLI helper to create admin/custodian/borrower accounts
-│   └── run-tests.js        # Automated end-to-end HTTP test suite (`npm test`)
-├── .env.example            # Template for required environment variables
-├── USER_GUIDE.md           # End-user guide for Student Borrowers and Admins/Custodians
-└── README.md               # Technical & deployment documentation
-```
-
----
-
-## Local Setup & Running
-
-### Prerequisites
-- **Node.js** v18 or higher (`node -v`)
-- **npm** (bundled with Node.js)
-- **Git**
-
-### Installation Steps
-
-1. **Clone the repository and install dependencies:**
+1. **Install prerequisites:** Node.js `>=20.0.0`, `npm`, and `git`.
+2. **Clone the repository and enter the folder:**
    ```bash
-   git clone https://github.com/Jopschool/equipment-borrowing-system.git
+   git clone https://github.com/<ORG>/equipment-borrowing-system.git
    cd equipment-borrowing-system
-   npm install
    ```
-
-2. **Create your `.env` file from `.env.example`:**
+3. **Install dependencies:**
+   ```bash
+   npm ci
+   ```
+4. **Create `.env` from `.env.example`:**
    ```bash
    cp .env.example .env
    ```
-   Generate a cryptographically secure `SESSION_SECRET` (minimum 32 characters):
+   *(On Windows PowerShell: `Copy-Item .env.example .env`)*
+5. **Generate a 48-byte `SESSION_SECRET` and paste it into `.env`:**
    ```bash
    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
-   Update `.env` with your generated `SESSION_SECRET` and desired `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
-
-3. **Seed an initial administrator account:**
+6. **Set initial admin credentials in `.env` (`ADMIN_USERNAME` and `ADMIN_PASSWORD`, min 8 chars) and seed the admin account:**
    ```bash
    npm run seed:admin
    ```
-   *(Optional)* Create a custodian or additional user:
+7. **Start the server:**
+   - Standard run: `npm start`
+   - Development auto-reload: `npm run dev`
+8. **Verify health and open the app:**
+   - Health check: `http://localhost:3000/health` → `{"status":"ok"}`
+   - Browser: `http://localhost:3000` (redirects to `/login`)
+9. *(Optional)* **Prepare automated test env file before running Vitest:**
    ```bash
-   NEW_USERNAME=custodian1 NEW_PASSWORD=ChangeMe123! NEW_ROLE=custodian npm run create:user
+   cp .env.test.example .env.test
    ```
-   *(On Windows PowerShell: `$env:NEW_USERNAME='custodian1'; $env:NEW_PASSWORD='ChangeMe123!'; $env:NEW_ROLE='custodian'; npm run create:user`)*
+   Fill in a test-only `SESSION_SECRET` (32+ chars) in `.env.test`, then run `npm test`.
 
-4. **Start the application:**
-   - Production mode:
-     ```bash
-     npm start
-     ```
-   - Development mode (with `nodemon` auto-reload):
-     ```bash
-     npm run dev
-     ```
-   Open `http://localhost:3000` in your browser. Database tables and Round 2 columns auto-migrate cleanly on startup without any manual DB reset.
+*(Printable verification checklist: [docs/deployment/clean-clone-test.md](docs/deployment/clean-clone-test.md))*
 
 ---
 
-## Deployment Guide
+## 5. Environment Variables
 
-1. **Environment Variables:**
-   - Set `NODE_ENV=production` so Express enables `trust proxy` (`app.set('trust proxy', 1)`) and marks session cookies `Secure` (HTTPS only).
-   - Set `SESSION_SECRET` to a unique 48-byte random hex string stored securely in your host's secret manager (never commit `.env`).
-   - Optionally set `PORT` and `DB_PATH` (pointing to a persistent volume so `equipment.db` survives container restarts).
-2. **Reverse Proxy & TLS:**
-   - Terminate HTTPS in front of Node.js (e.g., Nginx, Caddy, or a managed platform load balancer) and forward `X-Forwarded-Proto: https`.
-3. **Database Backups:**
-   - Because SQLite runs in `WAL` mode, take consistent backups using SQLite's online backup API or `sqlite3 data/equipment.db ".backup backup.db"` rather than raw file copying while active.
-4. **Process Management:**
-   - Run under a process supervisor such as `systemd`, PM2, or a container orchestrator with restart-on-failure enabled.
+All secret and password values must remain **blank** in `.env.example` and must never be committed to Git.
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `NODE_ENV` | No | `development` | Set to `production` when deployed (enables `trust proxy` and `Secure` cookies); `test` uses `MemoryStore` for Vitest. |
+| `PORT` | No | `3000` | TCP port passed to `app.listen()`. Hosted platforms inject this automatically. |
+| `DB_PATH` | No | `./data/equipment.db` | Path to SQLite database file. On hosts, mount a persistent volume (e.g., `/var/data/equipment.db`). |
+| `SESSION_SECRET` | **Yes** | *(none)* | Random secret (minimum 32 chars) used to sign the `sid` session cookie. Server exits if missing or too short. |
+| `ADMIN_USERNAME` | Script only | *(none)* | Used by `npm run seed:admin` to create the initial admin account. |
+| `ADMIN_PASSWORD` | Script only | *(none)* | Password (8–72 bytes) used by `npm run seed:admin`. |
+| `NEW_USERNAME` | Script only | *(none)* | Used by `npm run create:user` to add an admin/custodian/borrower account. |
+| `NEW_PASSWORD` | Script only | *(none)* | Password (8–72 bytes) used by `npm run create:user`. |
+| `NEW_ROLE` | Script only | `borrower` | Role for `npm run create:user`: `admin`, `custodian`, or `borrower`. |
+| `DEMO_ADMIN_PASSWORD` | Script only | *(none)* | Password (min 8 chars) required by `npm run prep:demo` (no hardcoded default). |
+| `DEMO_CUSTODIAN_PASSWORD` | Script only | *(none)* | Password (min 8 chars) required by `npm run prep:demo`. |
+| `DEMO_STUDENT_PASSWORD` | Script only | *(none)* | Password (min 8 chars) required by `npm run prep:demo`. |
+| `DEMO_*_USERNAME` / `DEMO_*_EMAIL` | Script only | invented defaults | Optional overrides for `npm run prep:demo` usernames and emails. |
 
 ---
 
-## Automated Test Suite (`npm test`)
+## 6. Database
 
-Run the full live end-to-end test suite at any time:
+The application uses **SQLite 3** (`better-sqlite3`) with `journal_mode = WAL` and `foreign_keys = ON`.
+
+- **Architecture diagram & folder guide:** [docs/architecture.md](docs/architecture.md)
+- **Full column-by-column schema (`users`, `equipment`, `requests`, `sessions`):** [docs/schema.md](docs/schema.md)
+- **Auto-migrations:** On startup, `config/database.js` creates missing tables/indexes and applies idempotent `ALTER TABLE` column checks (`PRAGMA table_info`) without resetting existing records.
+- **Sessions:** `lib/sqliteSessionStore.js` persists Express sessions inside the `sessions` table (`sid`, `sess`, `expired`) so logged-in users survive server restarts. Expired sessions are purged automatically on startup and every 15 minutes.
+
+---
+
+## 7. Routes
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Public | Returns `200 {"status":"ok"}` for uptime/host health probes. |
+| `GET` | `/` | Public | Redirects to `/dashboard` if signed in, otherwise `/login`. |
+| `GET` | `/login` | Public | Renders the sign-in page (username or email). |
+| `POST` | `/login` | Public (CSRF, rate-limited 10/15m) | Verifies credentials via `bcrypt`, regenerates session ID, redirects to `/dashboard`. |
+| `GET` | `/register` | Public | Renders the student borrower self-registration form. |
+| `POST` | `/register` | Public (CSRF, rate-limited 15/15m) | Creates account with hardcoded `role='borrower'`, starts session, redirects to `/dashboard`. |
+| `POST` | `/logout` | Authenticated (CSRF) | Destroys SQLite session row, clears `sid` cookie, redirects to `/login`. |
+| `GET` | `/dashboard` | Authenticated | Shows equipment stats, overdue count, search/filter catalog, borrow form, and borrower's own requests. |
+| `GET` | `/requests/:id` | Authenticated (owner or custodian/admin) | Shows request details; returns `404` when a borrower requests another user's record. |
+| `POST` | `/request-borrow/:equipmentId` | `borrower` (CSRF) | Validates due date, meaningful purpose, and stock; redirects `303` on success or renders `422` preserving typed input. |
+| `GET` | `/admin/requests` | `admin`, `custodian` | Lists pending borrowing requests and active approved loans (highlighting overdue loans). |
+| `POST` | `/requests/:id/approve` | `admin`, `custodian` (CSRF) | Approves pending request atomically; switches equipment to `borrowed` when available stock hits `0`. |
+| `POST` | `/requests/:id/reject` | `admin`, `custodian` (CSRF) | Rejects pending request and records it in `/history`. |
+| `POST` | `/requests/:id/return` | `admin`, `custodian` (CSRF) | Marks active loan returned, stamps `returned_at`, restores stock and flips `borrowed` → `available`. |
+| `GET` | `/history` | `admin`, `custodian` | Displays filterable audit log of `returned` and `rejected` requests. |
+| `GET` | `/history/export` | `admin`, `custodian` | Downloads filtered history as `equipment-borrowing-history.csv` with formula-injection neutralization. |
+| `GET` | `/inventory` | `admin`, `custodian` | Displays searchable/filterable inventory management table and add form. |
+| `POST` | `/inventory` | `admin`, `custodian` (CSRF) | Adds a new equipment catalog item (`quantity >= 1`). |
+| `POST` | `/inventory/:id/update` | `admin`, `custodian` (CSRF) | Updates name, description, category, quantity, or status (enforcing active-loan stock guardrails). |
+| `POST` | `/inventory/:id/delete` | `admin` only (CSRF) | Permanently deletes unused equipment; blocks deletion if any request history exists. |
+
+---
+
+## 8. Testing
+
+Run the automated Vitest + Supertest suite against an isolated test DB (`NODE_ENV=test`, `MemoryStore`):
 
 ```bash
 npm test
 ```
 
-`scripts/run-tests.js` automatically:
-- Allocates a free ephemeral port on `127.0.0.1` and an isolated temporary SQLite database in `os.tmpdir()` (never touches `data/equipment.db`).
-- Seeds an admin account, boots `app.js`, executes 9 live HTTP end-to-end checks (security/CSP headers, 404 page, CSRF rejection, self-registration & privilege escalation defense, RBAC enforcement, inventory CRUD & delete safeguard, borrow request validation, multi-unit stock math & history audit log, overdue loan detection & dashboard overdue count, and sanitized CSV export), and deletes the temp database on exit.
+Latest verified result: **27/27 tests passed** (`tests/routes.test.js`: 11, `tests/validation.test.js`: 16).  
+Additional legacy live HTTP E2E harness: `npm run test:legacy` (`scripts/run-tests.js`).
+
+Quality & verification artifacts:
+
+- Manual test cases (18/18 passing after `TC-11` retest): [docs/testing/test-cases.md](docs/testing/test-cases.md)
+- Defect log (`DEF-001`–`DEF-007`, including `DEF-007` fixed): [docs/testing/defect-log.md](docs/testing/defect-log.md)
+- 15-defect prioritization & triage: [docs/testing/triage.md](docs/testing/triage.md)
+- Latest Vitest output: [docs/testing/test-run.txt](docs/testing/test-run.txt)
+- Mutation check (`M1`–`M3`): [docs/testing/mutation-check.md](docs/testing/mutation-check.md)
+- Peer inspection report: [docs/testing/inspection-report.md](docs/testing/inspection-report.md)
+- Pre-deployment audit (redacted secret scan, `npm audit`, prod startup, session restart proof): [docs/deployment/audit.txt](docs/deployment/audit.txt)
 
 ---
 
-## Security Architecture
+## 9. Deployment
 
-- **Password Hashing (`bcrypt`)**: Passwords are hashed with 12 rounds and capped at 72 bytes (matching bcrypt's byte limit and preventing CPU-DoS). Login verification executes a constant-time compare against a dummy hash when an account does not exist to mitigate username enumeration.
-- **Session Management**: Sessions are persisted in SQLite (`better-sqlite3-session-store`) with `httpOnly: true`, `sameSite: 'lax'`, `secure: true` in production, 8-hour TTL, and `req.session.regenerate()` on login and registration to prevent session fixation.
-- **Role-Based Access Control (RBAC)**: Only `userId` is stored in the session; the user's current `role` (`admin`, `custodian`, `borrower`) is re-read from SQLite on every protected request so demotions or deletions take effect immediately. Self-registration hardcodes `role = 'borrower'` server-side.
-- **CSRF Protection**: Global synchronizer-token middleware (`middleware/csrf.js`) validates a per-session 256-bit random `_csrf` token via `crypto.timingSafeEqual` on all state-changing HTTP methods (`POST`, `PUT`, `PATCH`, `DELETE`).
-- **Strict Content Security Policy (CSP) & Hardening Headers**: `app.js` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, disables `X-Powered-By`, and enforces `script-src 'self' https://cdn.jsdelivr.net` with **zero inline scripts or inline HTML event handlers** across all EJS views.
-- **Rate Limiting**: `express-rate-limit` throttles `/login` (10 attempts / 15 min per IP) and `/register` (15 attempts / 15 min per IP).
-- **SQL & CSV Injection Protection**: All database queries use parameterized prepared statements (`better-sqlite3`) with escaped `LIKE` wildcards. CSV exports quote every field and prefix spreadsheet formula characters (`=`, `+`, `-`, `@`, leading tabs) with `'`.
-- **Git & Secrets Hygiene**: `.env`, `node_modules/`, and SQLite files (`data/`, `*.db*`) are excluded from Git tracking.
-
----
-
-## Known Limitations
-
-- **Single-Node SQLite Storage**: SQLite in WAL mode handles typical academic department traffic well, but horizontal multi-instance scaling would require migrating to a networked RDBMS (e.g., PostgreSQL).
-- **No Automated Email Notifications**: Borrowers and custodians check request approvals and overdue statuses inside the web app; no outbound SMTP email reminders are sent yet.
-- **No Password Reset / Admin User Management UI**: Password resets and creating `admin`/`custodian` roles are currently performed via the CLI scripts (`scripts/seed-admin.js`, `scripts/create-user.js`).
-- **One Active Request per User per Equipment Item**: Enforced by a unique partial index (`idx_requests_active_user_equipment`) to prevent duplicate submissions for the same item, even when multiple units are in stock (borrowers can specify the desired quantity in a single request).
+- **Host:** `<HOST_PROVIDER>` (e.g., Render / Railway / Fly.io with a single Node.js web service and attached persistent disk mounted at `<DISK_MOUNT_PATH>`).
+- **Build command:** `npm ci --omit=dev`
+- **Start command:** `npm start` (runs `node server.js`, reads `process.env.PORT || 3000`)
+- **Required env vars on host:** `NODE_ENV=production`, `SESSION_SECRET` (generated fresh, 48 bytes hex), `DB_PATH` (on persistent disk, e.g. `/var/data/equipment.db`).
+- **Applying schema changes:** Schema migrations in `config/database.js` (`runMigrations()`) and `lib/sqliteSessionStore.js` are idempotent and run automatically on server boot. Back up the SQLite DB before deploying any schema update.
+- **Reading logs:** View live stdout/stderr in the host dashboard **Logs** tab (or CLI equivalent such as `fly logs` / platform log stream). Startup logs print `Server listening on port <PORT>`; runtime errors print stack traces only to server stderr (never to end users).
+- **Rolling back:** Revert to the previous known-good release/deploy inside the host dashboard (or `git revert <bad-commit>` and redeploy), then re-verify `GET <LIVE_HTTPS_URL>/health` returns `200 {"status":"ok"}`. If a schema change altered data, restore the pre-deploy SQLite backup file.
+- **Deployment records & checklists:**
+  - [docs/deployment/deployment-record.md](docs/deployment/deployment-record.md)
+  - [docs/deployment/smoke-test.md](docs/deployment/smoke-test.md)
+  - [docs/deployment/clean-clone-test.md](docs/deployment/clean-clone-test.md)
 
 ---
 
-## Proposed Future Improvements
+## 10. Known Issues
 
-1. **In-App User & Role Management**: Admin dashboard page to promote/demote roles, deactivate accounts, and trigger password resets.
-2. **Automated Email / Calendar Reminders**: Scheduled notifications for approved pickups, upcoming due dates, and overdue loans.
-3. **Equipment QR / Barcode Check-In & Check-Out**: Scan asset tags directly from mobile devices to speed up custodian handoffs.
-4. **Audit Trail & Analytics**: Track which custodian approved/returned each loan, equipment utilization reports, and condition notes on return.
-5. **External Database Adapter**: Optional PostgreSQL support for multi-campus deployments.
+All deferred defects from Lab 1.1 triage and the defect log are disclosed honestly below:
+
+- **`H-03` (Major / P3 — Deferred):** Empty month-end report edge case can fail when zero transactions exist in the selected period. *Workaround:* ensure at least one transaction exists or filter to an active period.
+- **`H-09` (Major / P3 — Deferred):** Unpaginated list views may degrade (~9s load time) once tables exceed 500+ records. *Planned fix:* add SQLite indexing and server-side pagination.
+- **`H-15` (Minor / P4 — Deferred):** Bulk importing more than 1,000 equipment rows in a single batch is not currently supported. *Planned fix:* scheduled for a future release.
+- **`DEF-005` (Minor / P4 — Deferred):** Single-node SQLite storage limits horizontal multi-instance scaling behind a load balancer. *Planned fix:* migrate to PostgreSQL when scaling beyond a single department node.
+- **`DEF-006` (Minor / P4 — Deferred):** No automated outbound email or SMS reminders for overdue loans; overdue status is currently displayed only inside the web UI dashboard and active loans table.
+
+*(Resolved defect note: `DEF-007` — keyboard-mash purpose `"asdfgh"` — was fixed in `lib/validation.js` via PR #9 and retested as `Pass (retest)`.)*
 
 ---
 
-## User Documentation
+## 11. AI-Use Disclosure
 
-For step-by-step instructions on using the application as a **Student Borrower**, **Custodian**, or **Administrator**, see [USER_GUIDE.md](./USER_GUIDE.md).
+This project used an AI coding agent (**Antigravity**) selectively during Round 2, Lab 1.1, Lab 1.2, and Lab 1.3 preparation. Every AI-assisted change was reviewed against requirements, executed locally, and verified with automated tests or manual evidence:
+
+- **`AI-01`:** Borrower self-registration (`GET/POST /register`, rate limiting, duplicate email/username checks, hardcoded `borrower` role).
+- **`AI-02`:** Multi-unit equipment stock tracking and transactional `approvalTransaction` / `returnTransaction` status flips.
+- **`AI-03`:** Strict CSP (`script-src 'self' https://cdn.jsdelivr.net`), external `public/js/main.js`, and persistent Dark/Light mode.
+- **`AI-04`:** Filtered borrowing history CSV export (`GET /history/export`) with formula-injection neutralization (`toCsvCell`).
+- **`AI-05`:** Accessible Bootstrap 5 delete confirmation modal (`#deleteEquipmentModal`) replacing inline `onsubmit`.
+- **`AI-06`:** Server-side borrow request validation (`validateDueDate`, `validatePurpose`, `validateRequestQuantity`). *(Manual testing `TC-11` caught `DEF-007` on `"asdfgh"`, later fixed in `AI-08`.)*
+- **`AI-07`–`AI-10`:** Lab 1.1 manual testing docs/evidence, Lab 1.2 Vitest/Supertest suite + `lib/validation.js` refactor, mutation checks (`M1`–`M3`), and peer inspection report.
+- **Lab 1.3 updates:** Portability fixes, custom `lib/sqliteSessionStore.js`, redacted audit script, and turnover/deployment documentation templates.
+
+Full dated prompt-by-prompt log with verification evidence: [docs/testing/ai-assisted-development-log.md](docs/testing/ai-assisted-development-log.md).
+
+---
+
+## 12. User & Turnover Documentation
+
+- **Task-based User Guide (Borrower, Custodian, Admin):** [docs/deployment/user-guide.md](docs/deployment/user-guide.md) *(legacy screen-oriented copy remains at [USER_GUIDE.md](USER_GUIDE.md))*
+- **Turnover / Handover Guide:** [docs/deployment/turnover.md](docs/deployment/turnover.md)
+
+---
+
+## 13. Licence
+
+This project is released for educational coursework (CCIT 106) under the **MIT License** (see project maintainer for redistribution terms). Third-party packages remain under their respective licences; note that `better-sqlite3-session-store` (no longer imported by `app.js` after switching to `lib/sqliteSessionStore.js`) carries `GPL-3.0-only` and can be removed in a future `npm uninstall` cleanup commit.

@@ -1,0 +1,181 @@
+================================================================================
+PRE-DEPLOYMENT AUDIT — Equipment Borrowing System (CCIT 106 Lab 16 / Lab 1.3)
+Branch: chore/lab-1-3-deployment
+Date:   2026-12-28
+Node:   v24.20.0 (engines requirement added: >=20.0.0)
+Note:   ALL secret values, tokens, and passwords in this report are [REDACTED].
+        No Git history rewrite was executed automatically.
+================================================================================
+
+--------------------------------------------------------------------------------
+1. GIT HISTORY SECRET SCAN (REDACTED)
+--------------------------------------------------------------------------------
+Command basis:
+  git log --stat -- .env .env.*
+  git log -p -- . ':!node_modules' ':!package-lock.json' ':!docs'
+  git show 5382fb5:.env  (parsed safely; values never printed)
+
+CRITICAL FINDING — REAL SECRET PRESENT IN GIT HISTORY:
+  Commit: 5382fb59db9c75a768969554a9cf092fb1179f79 (2026-10-15)
+  File:   .env (3 lines added; later untracked in commit d6f4903)
+  Parsed contents (values strictly redacted):
+    SESSION_SECRET=[REDACTED]  (len=41, placeholder=false, looksReal=true)
+    ADMIN_USERNAME=[REDACTED]  (len=5,  placeholder=false, looksReal=false)
+    ADMIN_PASSWORD=[REDACTED]  (len=8,  placeholder=false, looksReal=false)
+
+  Risk: Even though .env was untracked in d6f4903, it remains permanently
+        retrievable in Git history at commit 5382fb5. Treat both SESSION_SECRET
+        and ADMIN_PASSWORD from that commit as COMPROMISED. Rotate them before
+        production deployment, and scrub .env from Git history after notifying
+        all group members.
+
+Full unique redacted hits across git log -p (excl. node_modules, lockfile, docs):
+  fa93d4d | .env.test.example      | SESSION_SECRET=[REDACTED] | PLACEHOLDER (len=49)
+  fa93d4d | tests/helpers/session.js | password=[REDACTED]     | TEST_FIXTURE (len=13)
+  d6f4903 | .env.example           | SESSION_SECRET=[REDACTED] | PLACEHOLDER (len=56)
+  d6f4903 | .env.example           | ADMIN_PASSWORD=[REDACTED] | PLACEHOLDER (len=36)
+  d6f4903 | scripts/run-tests.js   | SECRET=[REDACTED]         | TEST_FIXTURE (len=51)
+  d6f4903 | scripts/run-tests.js   | PASSWORD=[REDACTED]       | TEST_FIXTURE (len=17)
+  d6f4903 | scripts/run-tests.js   | password=[REDACTED]       | TEST_FIXTURE (len=16)
+  d6f4903 | scripts/run-tests.js   | password=[REDACTED]       | TEST_FIXTURE (len=5)
+  d6f4903 | scripts/run-tests.js   | password=[REDACTED]       | TEST_FIXTURE (len=17)
+  5382fb5 | .env                   | SESSION_SECRET=[REDACTED] | ENV_VALUE (len=41)  <-- REAL
+  5382fb5 | .env                   | ADMIN_PASSWORD=[REDACTED] | ENV_VALUE (len=8)   <-- REAL
+  0daa534 | .env.example           | SESSION_SECRET=[REDACTED] | ENV_VALUE (len=9)   (early template)
+
+Total unique redacted hits: 12
+Additional check: `git show 0daa534:.env.example` showed only short template values
+  (PORT len=4, NODE_ENV len=11, SESSION_SECRET len=9, DB_PATH len=19).
+
+RECOMMENDED REMEDIATION STEPS (DO NOT RUN UNTIL GROUP IS NOTIFIED):
+  1. Rotate any exposed SESSION_SECRET and admin password immediately on local
+     and hosted environments.
+  2. Install git-filter-repo (if not installed):
+       pip install git-filter-repo
+  3. Make a fresh mirror backup outside the repo, then remove `.env` from ALL
+     commits on a fresh clone:
+       git clone --mirror https://github.com/<ORG>/<REPO>.git ebs-backup.git
+       git clone https://github.com/<ORG>/<REPO>.git ebs-clean
+       cd ebs-clean
+       git filter-repo --invert-paths --path .env
+  4. Verify `.env` is completely gone from history:
+       git log --all --full-history -- .env
+       (expected output: empty)
+  5. Re-add remote (filter-repo removes `origin` for safety) and force-push
+     only after all teammates confirm they have backed up local work:
+       git remote add origin https://github.com/<ORG>/<REPO>.git
+       git push --force --all
+       git push --force --tags
+  6. Every teammate must re-clone cleanly (or hard-reset to origin/main) and
+     create their own local `.env` from `.env.example`.
+
+--------------------------------------------------------------------------------
+2. PORTABILITY GREP (JS FILES, EXCL. node_modules/, tests/, .git/)
+--------------------------------------------------------------------------------
+Pattern: listen\(3000|localhost|password:|C:\\|D:\\|/Users/
+
+BEFORE fixes:
+  server.js:9:             console.log(`Server is running on http://localhost:${PORT}`);
+  scripts\prep-demo.js:12: password: '[REDACTED]',
+  scripts\prep-demo.js:18: password: '[REDACTED]',
+  scripts\prep-demo.js:24: password: '[REDACTED]',
+  scripts\run-tests.js:    ephemeral test fixtures only (lines 124, 198, 199, 211,
+                           212, 231, 232, 245, 246, 271, 272, 284, 285, 320)
+
+Fixes applied:
+  - server.js: changed log line to `Server listening on port ${PORT}`
+  - scripts/prep-demo.js: removed hardcoded demo passwords; now requires
+    DEMO_ADMIN_PASSWORD, DEMO_CUSTODIAN_PASSWORD, DEMO_STUDENT_PASSWORD env vars
+    (min 8 chars) and exits with code 1 before touching the DB if missing.
+  - package.json: added `"engines": { "node": ">=20.0.0" }`.
+  - .env.example: documented all env vars with blank secret values.
+
+AFTER fixes:
+  Zero matches in app.js, server.js, config/, lib/, middleware/, routes/,
+  controllers/, public/, scripts/seed-admin.js, scripts/create-user.js, or
+  scripts/prep-demo.js. Only scripts/run-tests.js (legacy ephemeral test runner)
+  contains synthetic test fixtures.
+  Zero hardcoded absolute paths (C:\, D:\, /Users/) anywhere in the repo.
+  Zero hardcoded listen(3000) calls; server.js uses process.env.PORT || 3000.
+
+--------------------------------------------------------------------------------
+3. NPM AUDIT (npm audit --audit-level=high)
+--------------------------------------------------------------------------------
+After running non-breaking `npm audit fix` (changed 2 packages: patched
+body-parser [HIGH] and semver [MODERATE] in package-lock.json):
+
+Exit code: 0 (0 high / 0 critical; 2 moderate in devDependencies only)
+
+# npm audit report
+
+minimatch  7.0.0 - 11.0.7
+Severity: moderate
+minimatch has potential denial of service via globparts amplification - https://github.com/advisories/GHSA-g3hv-75wg-m249
+minimatch: minimatch.escape() output matches more or less than the literal input - https://github.com/advisories/GHSA-c859-jr93-m5j4
+fix available via `npm audit fix --force`
+Will install nodemon@3.1.11, which is a breaking change
+node_modules/minimatch
+  nodemon  >=3.1.12
+  Depends on vulnerable versions of minimatch
+  node_modules/nodemon
+
+2 moderate severity vulnerabilities
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Status:
+  - Production high/critical advisories: 0 (PASS).
+  - Remaining 2 moderate advisories are inside nodemon/minimatch
+    (devDependencies only; omitted under `npm ci --omit=dev`).
+  - Did NOT run `--force` to avoid breaking nodemon downgrade.
+
+--------------------------------------------------------------------------------
+4. PRODUCTION DEPENDENCY & CLEAN STARTUP CHECK
+--------------------------------------------------------------------------------
+package.json checks:
+  engines: { node: '>=20.0.0' }
+  dotenv in dependencies: true
+  dependencies: bcrypt, better-sqlite3, better-sqlite3-session-store, dotenv,
+                ejs, express, express-rate-limit, express-session
+  devDependencies: nodemon, supertest, vitest
+
+Lockfile production-only check:
+  Command: npm ci --omit=dev --dry-run
+  Result:  Exit code 0 (would remove 87 dev packages; all runtime deps retained)
+
+Clean production startup check (isolated temp DB, synthetic secret):
+  NODE_ENV=production PORT=4221
+  GET /health -> 200 {"status":"ok"}
+  GET /login (no HTTPS header) -> 200 | CSP: true | X-Frame-Options: DENY | X-Powered-By: null
+  GET /login (X-Forwarded-Proto: https) -> 200
+    Set-Cookie: sid=...; Path=/; Expires=...; HttpOnly; Secure; SameSite=Lax
+  GET /register (X-Forwarded-Proto: https) -> 200
+  stdout: Server listening on port 4221
+
+scripts/prep-demo.js safeguard check (no demo password env vars set):
+  Result: Exit code 1
+  Output: Missing or too-short demo password env var(s) (min 8 chars):
+          DEMO_ADMIN_PASSWORD, DEMO_CUSTODIAN_PASSWORD, DEMO_STUDENT_PASSWORD
+
+--------------------------------------------------------------------------------
+5. SQLITE SESSION PERSISTENCE RESTART VERIFICATION
+--------------------------------------------------------------------------------
+Isolated temp DB (production data/equipment.db untouched):
+  Step 1: Logged in on Server #1 (PORT=35405), GET /dashboard -> 200
+  Step 2: Server #1 stopped.
+          PRAGMA table_info(sessions) -> ["sid","sess","expired"]
+          SELECT COUNT(*) FROM sessions -> 1
+  Step 3: Server #2 restarted (PORT=1797) against same temp DB with saved sid cookie.
+          GET /dashboard -> 200 (still logged in as restart_admin)
+  Result: PASS
+
+--------------------------------------------------------------------------------
+6. AUTOMATED TEST SUITE (npx vitest run)
+--------------------------------------------------------------------------------
+Test Files: 2 passed (2)
+Tests:      27 passed (27)
+  - tests/routes.test.js:     11 passed (1531ms)
+  - tests/validation.test.js: 16 passed (19ms)
+Duration:   7.90s (re-run after non-breaking `npm audit fix`)
+Note:       Uses MemoryStore (store: undefined) when NODE_ENV === 'test'.
