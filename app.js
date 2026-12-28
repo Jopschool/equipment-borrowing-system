@@ -7,7 +7,7 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 const session = require('express-session');
-const SqliteStore = require('better-sqlite3-session-store')(session);
+const SqliteSessionStore = require('./lib/sqliteSessionStore');
 const {
   db,
   findUserById,
@@ -19,6 +19,7 @@ const authRoutes = require('./routes/auth');
 const inventoryRoutes = require('./routes/inventory');
 const requestRoutes = require('./routes/requests');
 
+const isTest = process.env.NODE_ENV === 'test';
 const isProd = process.env.NODE_ENV === 'production';
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
   console.error('SESSION_SECRET must be set (32+ chars). See .env.example.');
@@ -56,7 +57,7 @@ app.use(session({
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  store: new SqliteStore({ client: db, expired: { clear: true, intervalMs: 15 * 60 * 1000 } }),
+  store: isTest ? undefined : new SqliteSessionStore(db),
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
